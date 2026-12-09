@@ -8,6 +8,11 @@ class Settings(BaseSettings):
 
     env: str = "dev"
     timezone: str = "Europe/Helsinki"
+    database_url: str = "postgresql+psycopg://hetki:hetki@localhost:5432/hetki"
+
+    scheduler_enabled: bool = False
+    price_area: str = "FI"
+    spot_hinta_base_url: str = "https://api.spot-hinta.fi"
 
 
 @lru_cache
