@@ -305,6 +305,11 @@ h2 {
 .swatch-night {
   background: var(--hamara);
 }
+.swatch-line {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--kaamos);
+}
 
 .timeline-plot {
   position: relative;
@@ -356,6 +361,29 @@ h2 {
 .bar.hovered {
   fill: var(--kaamos);
   fill-opacity: 1;
+}
+
+.temperature-halo,
+.temperature-line {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.temperature-halo {
+  stroke: var(--hanki);
+  stroke-width: 6;
+  stroke-opacity: 0.85;
+}
+
+.temperature-line {
+  stroke: var(--kaamos);
+  stroke-width: 2.25;
+}
+
+.temperature-tick {
+  fill: var(--kaamos);
+  font-size: 0.8125rem;
 }
 
 .baseline {

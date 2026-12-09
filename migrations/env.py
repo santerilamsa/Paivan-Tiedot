@@ -4,6 +4,7 @@ from alembic import context
 from sqlalchemy import create_engine
 
 import app.prices.models  # noqa: F401  (registers tables on Base.metadata)
+import app.weather.models  # noqa: F401
 from app.config import get_settings
 from app.db import Base
 

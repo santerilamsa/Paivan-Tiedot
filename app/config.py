@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     price_area: str = "FI"
     spot_hinta_base_url: str = "https://api.spot-hinta.fi"
 
+    weather_place: str = "Oulu"
+    fmi_base_url: str = "https://opendata.fmi.fi"
+
 
 @lru_cache
 def get_settings() -> Settings:

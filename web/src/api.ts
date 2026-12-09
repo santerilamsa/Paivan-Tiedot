@@ -17,6 +17,18 @@ export interface UpcomingPrices {
   slots: PriceSlot[]
 }
 
+export interface ForecastHour {
+  time: string
+  temperature_c: number | null
+  wind_speed_ms: number | null
+  precipitation_mm: number | null
+}
+
+export interface WeatherForecast {
+  place: string
+  hours: ForecastHour[]
+}
+
 export interface PriceWindow {
   start: string
   end: string

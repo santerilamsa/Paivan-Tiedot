@@ -9,6 +9,8 @@ from app.config import Settings
 from app.db import get_session_factory
 from app.prices.ingest import ingest_prices
 from app.prices.provider import PriceFetchError, SpotHintaProvider, make_spot_hinta_client
+from app.weather.ingest import ingest_forecast
+from app.weather.provider import FmiForecastProvider, ForecastFetchError, make_fmi_client
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +23,16 @@ def run_price_ingestion(settings: Settings) -> None:
             logger.exception("Price ingestion failed; retrying on the next run")
 
 
+def run_forecast_ingestion(settings: Settings) -> None:
+    with make_fmi_client(settings.fmi_base_url) as client:
+        try:
+            ingest_forecast(
+                get_session_factory(), FmiForecastProvider(client), settings.weather_place
+            )
+        except ForecastFetchError:
+            logger.exception("Forecast ingestion failed; retrying on the next run")
+
+
 def build_scheduler(settings: Settings) -> BackgroundScheduler:
     tz = ZoneInfo(settings.timezone)
     scheduler = BackgroundScheduler(timezone=tz)
@@ -31,6 +43,16 @@ def build_scheduler(settings: Settings) -> BackgroundScheduler:
         CronTrigger(minute=7, timezone=tz),
         args=[settings],
         id="ingest_prices",
+        next_run_time=datetime.now(tz),
+        max_instances=1,
+        coalesce=True,
+    )
+    # FMI refreshes its forecast several times a day; hourly keeps the chart current.
+    scheduler.add_job(
+        run_forecast_ingestion,
+        CronTrigger(minute=17, timezone=tz),
+        args=[settings],
+        id="ingest_forecast",
         next_run_time=datetime.now(tz),
         max_instances=1,
         coalesce=True,

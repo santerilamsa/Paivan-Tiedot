@@ -1,4 +1,3 @@
-from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
@@ -6,9 +5,6 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.api.deps import get_now, get_session
-from app.config import Settings
-from app.main import create_app
 from app.prices.provider import PricePoint
 from app.prices.repository import upsert_price_slots
 
@@ -28,26 +24,6 @@ def store(session_factory: sessionmaker[Session], prices: list[str], start: date
     ]
     with session_factory.begin() as session:
         upsert_price_slots(session, "FI", points)
-
-
-@pytest.fixture
-def now() -> list[datetime]:
-    """Mutable clock: tests set now[0] before calling the API."""
-    return [DAY_START]
-
-
-@pytest.fixture
-def client(session_factory: sessionmaker[Session], now: list[datetime]) -> Iterator[TestClient]:
-    app = create_app(Settings(scheduler_enabled=False))
-
-    def session_override() -> Iterator[Session]:
-        with session_factory() as session:
-            yield session
-
-    app.dependency_overrides[get_session] = session_override
-    app.dependency_overrides[get_now] = lambda: now[0]
-    with TestClient(app) as test_client:
-        yield test_client
 
 
 def test_prices_returns_local_day(client: TestClient, session_factory) -> None:

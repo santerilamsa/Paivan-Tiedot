@@ -3,6 +3,7 @@ import { addDays, localDate, TIME_ZONE } from './time'
 
 const cents = new Intl.NumberFormat('fi-FI', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const euros = new Intl.NumberFormat('fi-FI', { style: 'currency', currency: 'EUR' })
+const degrees = new Intl.NumberFormat('fi-FI', { maximumFractionDigits: 0 })
 const percent = new Intl.NumberFormat('fi-FI', { maximumFractionDigits: 0 })
 const clock = new Intl.DateTimeFormat('fi-FI', {
   timeZone: TIME_ZONE,
@@ -23,6 +24,12 @@ export function formatCents(eurPerKwh: number): string {
 
 export function formatEuros(value: number): string {
   return euros.format(value)
+}
+
+/** "−4 °C"; rounded to whole degrees, which is all a forecast can promise. */
+export function formatTemperature(celsius: number): string {
+  const rounded = Math.round(celsius)
+  return `${degrees.format(rounded === 0 ? 0 : rounded)} °C` // never "−0 °C"
 }
 
 export function formatPercent(value: number): string {

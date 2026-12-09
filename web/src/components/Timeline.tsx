@@ -1,8 +1,9 @@
 import { scaleLinear, scaleTime } from 'd3-scale'
 import { useLayoutEffect, useRef, useState } from 'react'
-import type { PriceSlot } from '../api'
-import { formatCents, formatClock, formatDay, LEVEL_LABEL } from '../format'
+import type { ForecastHour, PriceSlot } from '../api'
+import { formatCents, formatClock, formatDay, formatTemperature, LEVEL_LABEL } from '../format'
 import { nightsBetween } from '../night'
+import { hourAt, temperatureRuns } from '../temperature'
 import { localHourMinute } from '../time'
 
 export interface Highlight {
@@ -13,14 +14,16 @@ export interface Highlight {
 
 interface Props {
   slots: PriceSlot[]
+  /** Hourly forecast; drawn as a line when there is one. */
+  forecast: ForecastHour[]
   now: Date
   highlight: Highlight | null
 }
 
 const HEIGHT = 260
-const MARGIN = { top: 56, right: 4, bottom: 34, left: 34 }
+const MARGIN = { top: 56, right: 38, bottom: 34, left: 34 }
 
-export function Timeline({ slots, now, highlight }: Props) {
+export function Timeline({ slots, forecast, now, highlight }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const width = useWidth(box)
 
@@ -30,19 +33,24 @@ export function Timeline({ slots, now, highlight }: Props) {
       <p className="timeline-legend">
         <span className="swatch level-cheap" /> halpa <span className="swatch level-normal" /> tavallinen{' '}
         <span className="swatch level-expensive" /> kallis <span className="swatch swatch-night" /> pimeää
+        {forecast.length > 0 && (
+          <>
+            <span className="swatch swatch-line" /> lämpötila
+          </>
+        )}
       </p>
       <div className="timeline-plot" ref={box}>
         {slots.length === 0 ? (
           <p className="notice">Kaavio näkyy, kun hinnat on haettu.</p>
         ) : (
-          width > 0 && <Plot slots={slots} now={now} highlight={highlight} width={width} />
+          width > 0 && <Plot slots={slots} forecast={forecast} now={now} highlight={highlight} width={width} />
         )}
       </div>
     </section>
   )
 }
 
-function Plot({ slots: visible, now, highlight, width }: Props & { width: number }) {
+function Plot({ slots: visible, forecast, now, highlight, width }: Props & { width: number }) {
   const [hovered, setHovered] = useState<PriceSlot | null>(null)
 
   const from = new Date(visible[0].start)
@@ -59,6 +67,17 @@ function Plot({ slots: visible, now, highlight, width }: Props & { width: number
   const ticks = hourTicks(visible, pxPerHour * 3 >= 44 ? 3 : pxPerHour * 6 >= 44 ? 6 : 12)
   const nowX = x(now)
   const nowVisible = now >= from && now <= to
+  const runs = temperatureRuns(forecast, from, to)
+  const celsius = runs.flat().map((p) => p.celsius)
+  const t =
+    celsius.length > 0
+      ? scaleLinear()
+          .domain([Math.min(...celsius) - 1, Math.max(...celsius) + 1])
+          .range([HEIGHT - MARGIN.bottom - 10, MARGIN.top + 10])
+          .nice(3)
+      : null
+  const plotRight = width - MARGIN.right
+  const hoveredHour = hovered ? hourAt(forecast, new Date(hovered.start)) : undefined
   const lit = highlight && clampRange(x, new Date(highlight.start), new Date(highlight.end), from, to)
 
   function onPointerMove(event: React.PointerEvent<SVGSVGElement>) {
@@ -74,7 +93,7 @@ function Plot({ slots: visible, now, highlight, width }: Props & { width: number
             width={width}
             height={HEIGHT}
             role="img"
-            aria-label={describe(visible, highlight)}
+            aria-label={describe(visible, highlight, celsius)}
             onPointerMove={onPointerMove}
             onPointerLeave={() => setHovered(null)}
           >
@@ -88,11 +107,11 @@ function Plot({ slots: visible, now, highlight, width }: Props & { width: number
                 height={HEIGHT - MARGIN.bottom}
               />
             ))}
-            {y.ticks(4).map((t) => (
-              <g key={t} className="grid">
-                <line x1={MARGIN.left} x2={width - MARGIN.right} y1={y(t)} y2={y(t)} />
-                <text x={MARGIN.left - 6} y={y(t)} dy="0.32em" textAnchor="end">
-                  {formatCents(t).replace(',0', '')}
+            {y.ticks(4).map((price) => (
+              <g key={price} className="grid">
+                <line x1={MARGIN.left} x2={plotRight} y1={y(price)} y2={y(price)} />
+                <text x={MARGIN.left - 6} y={y(price)} dy="0.32em" textAnchor="end">
+                  {formatCents(price).replace(',0', '')}
                 </text>
               </g>
             ))}
@@ -114,7 +133,7 @@ function Plot({ slots: visible, now, highlight, width }: Props & { width: number
                 />
               )
             })}
-            <line className="baseline" x1={MARGIN.left} x2={width - MARGIN.right} y1={y(0)} y2={y(0)} />
+            <line className="baseline" x1={MARGIN.left} x2={plotRight} y1={y(0)} y2={y(0)} />
             {ticks.map((t) => (
               <g key={t.at.toISOString()} className={`tick${t.midnight ? ' midnight' : ''}`}>
                 <line x1={x(t.at)} x2={x(t.at)} y1={HEIGHT - MARGIN.bottom} y2={HEIGHT - MARGIN.bottom + 5} />
@@ -123,6 +142,29 @@ function Plot({ slots: visible, now, highlight, width }: Props & { width: number
                 </text>
               </g>
             ))}
+            {t && (
+              <g className="temperature">
+                <clipPath id="plot-area">
+                  <rect x={MARGIN.left} y={0} width={plotRight - MARGIN.left} height={HEIGHT} />
+                </clipPath>
+                {t.ticks(3).map((c) => (
+                  <text key={c} className="temperature-tick" x={plotRight + 6} y={t(c)} dy="0.32em">
+                    {formatTemperature(c).replace(' °C', '°')}
+                  </text>
+                ))}
+                <g clipPath="url(#plot-area)">
+                  {runs.map((run) => {
+                    const d = run.map((p, i) => `${i ? 'L' : 'M'}${x(p.time)},${t(p.celsius)}`).join('')
+                    return (
+                      <g key={run[0].time.toISOString()}>
+                        <path className="temperature-halo" d={d} />
+                        <path className="temperature-line" d={d} />
+                      </g>
+                    )
+                  })}
+                </g>
+              </g>
+            )}
             {nowVisible && (
               <g className="now-marker">
                 <line x1={nowX} x2={nowX} y1={24} y2={HEIGHT - MARGIN.bottom} />
@@ -152,6 +194,7 @@ function Plot({ slots: visible, now, highlight, width }: Props & { width: number
               {formatClock(hovered.start)}–{formatClock(hovered.end)}
             </span>{' '}
             {formatCents(hovered.price_with_tax)} snt/kWh, {LEVEL_LABEL[hovered.level]}
+            {hoveredHour?.temperature_c != null && `, ${formatTemperature(hoveredHour.temperature_c)}`}
           </div>
         )}
     </>
@@ -211,15 +254,20 @@ function clampRange(
   return { left: x(s), width: x(e) - x(s) }
 }
 
-function describe(slots: PriceSlot[], highlight: Highlight | null): string {
+function describe(slots: PriceSlot[], highlight: Highlight | null, celsius: number[]): string {
   const prices = slots.map((s) => s.price_with_tax)
   const cheapest = slots[prices.indexOf(Math.min(...prices))]
   const dearest = slots[prices.indexOf(Math.max(...prices))]
   const parts = [
-    `Sähkön hinta vartteina nykyhetkestä ${formatDay(slots[slots.length - 1].end)} asti.`,
+    `Sähkön hinta vartteina nykyhetkestä ${formatDay(new Date(new Date(slots[slots.length - 1].end).getTime() - 1))} loppuun.`,
     `Halvin vartti klo ${formatClock(cheapest.start)}, ${formatCents(cheapest.price_with_tax)} snt/kWh.`,
     `Kallein vartti klo ${formatClock(dearest.start)}, ${formatCents(dearest.price_with_tax)} snt/kWh.`,
   ]
+  if (celsius.length) {
+    parts.push(
+      `Lämpötila ${formatTemperature(Math.min(...celsius))}…${formatTemperature(Math.max(...celsius))}.`,
+    )
+  }
   if (highlight) {
     parts.push(`Korostettu jakso: ${highlight.label}.`)
   }
