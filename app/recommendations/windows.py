@@ -104,3 +104,27 @@ def _consecutive_runs(
         else:
             runs.append([slot])
     return runs
+
+
+def start_now_price(
+    slots: Sequence[PricePoint], at: datetime, duration: timedelta
+) -> Decimal | None:
+    """Average price when starting in the slot that contains `at` and running for `duration`.
+
+    This is the baseline for "how much do I save by waiting". Returns None when the
+    data does not cover the whole run without gaps.
+    """
+    ordered = sorted(slots, key=lambda s: s.start)
+    slot_length = _common_slot_length(ordered)
+    if slot_length is None:
+        return None
+    size = _validate_duration(duration, slot_length)
+
+    first = next((i for i, s in enumerate(ordered) if s.start <= at < s.start + slot_length), None)
+    if first is None:
+        return None
+    run = ordered[first : first + size]
+    if len(run) < size or run[-1].start != run[0].start + slot_length * (size - 1):
+        return None
+    total = sum((s.price_with_tax for s in run), Decimal(0))
+    return (total / size).quantize(PRICE_PRECISION)

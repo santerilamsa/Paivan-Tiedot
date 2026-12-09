@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api import prices, recommendations
 from app.config import Settings, get_settings
 from app.scheduler import build_scheduler
 
@@ -21,6 +22,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             scheduler.shutdown(wait=False)
 
     app = FastAPI(title="Hetki", version="0.1.0", lifespan=lifespan)
+    app.state.settings = settings
+    app.include_router(prices.router)
+    app.include_router(recommendations.router)
 
     @app.get("/health", tags=["meta"])
     def health() -> dict[str, str]:

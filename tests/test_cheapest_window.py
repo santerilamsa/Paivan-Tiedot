@@ -6,7 +6,7 @@ import pytest
 
 from app.prices.provider import PricePoint
 from app.recommendations.activities import Activity
-from app.recommendations.windows import cheapest_window
+from app.recommendations.windows import cheapest_window, start_now_price
 
 HELSINKI = ZoneInfo("Europe/Helsinki")
 START = datetime(2026, 12, 8, 22, 0, tzinfo=UTC)  # 00:00 in Helsinki
@@ -170,3 +170,18 @@ def test_activity_default_durations() -> None:
     assert Activity.LAUNDRY.duration == timedelta(hours=1)
     assert Activity.SAUNA.duration == timedelta(hours=2)
     assert Activity.EV_CHARGING.duration == timedelta(hours=4)
+
+
+def test_start_now_price_uses_the_running_slot() -> None:
+    now = START + SLOT + timedelta(minutes=5)
+
+    price = start_now_price(slots(["9", "2", "4", "8"]), now, timedelta(minutes=30))
+
+    assert price == Decimal("3")
+
+
+def test_start_now_price_needs_full_consecutive_run() -> None:
+    data = slots(["1", "1"]) + slots(["1"], start=START + SLOT * 3)
+
+    assert start_now_price(data, START, timedelta(minutes=45)) is None
+    assert start_now_price(data, START - SLOT, timedelta(minutes=15)) is None
