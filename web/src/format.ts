@@ -1,0 +1,55 @@
+import type { PriceLevel } from './api'
+import { addDays, localDate, TIME_ZONE } from './time'
+
+const cents = new Intl.NumberFormat('fi-FI', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const euros = new Intl.NumberFormat('fi-FI', { style: 'currency', currency: 'EUR' })
+const percent = new Intl.NumberFormat('fi-FI', { maximumFractionDigits: 0 })
+const clock = new Intl.DateTimeFormat('fi-FI', {
+  timeZone: TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+})
+const dayAndDate = new Intl.DateTimeFormat('fi-FI', {
+  timeZone: TIME_ZONE,
+  weekday: 'short',
+  day: 'numeric',
+  month: 'numeric',
+})
+
+/** EUR/kWh from the API as cents, the unit Finns read prices in: 0.0853 -> "8,5". */
+export function formatCents(eurPerKwh: number): string {
+  return cents.format(eurPerKwh * 100)
+}
+
+export function formatEuros(value: number): string {
+  return euros.format(value)
+}
+
+export function formatPercent(value: number): string {
+  return `${percent.format(value)} %`
+}
+
+/** "02.30" */
+export function formatClock(at: Date | string): string {
+  return clock.format(new Date(at))
+}
+
+/** "ke 9.12." */
+export function formatDay(at: Date | string): string {
+  return dayAndDate.format(new Date(at))
+}
+
+/** "tänään", "huomenna" or a short weekday and date, relative to `now` in Oulu. */
+export function relativeDay(at: Date | string, now: Date): string {
+  const date = localDate(new Date(at))
+  const today = localDate(now)
+  if (date === today) return 'tänään'
+  if (date === addDays(today, 1)) return 'huomenna'
+  return formatDay(at)
+}
+
+export const LEVEL_LABEL: Record<PriceLevel, string> = {
+  cheap: 'halpa',
+  normal: 'tavallinen',
+  expensive: 'kallis',
+}

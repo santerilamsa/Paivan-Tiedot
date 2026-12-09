@@ -25,6 +25,12 @@ class DayPrices(BaseModel):
     slots: list[PriceSlotOut]
 
 
+class UpcomingPrices(BaseModel):
+    area: str
+    unit: str = "EUR/kWh"
+    slots: list[PriceSlotOut]
+
+
 class WindowOut(BaseModel):
     start: datetime
     end: datetime

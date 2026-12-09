@@ -73,6 +73,28 @@ def test_prices_have_levels_relative_to_the_day(client: TestClient, session_fact
     assert [slot["level"] for slot in body["slots"]] == ["cheap", "normal", "expensive"]
 
 
+def test_upcoming_prices_start_from_the_running_slot(
+    client: TestClient, session_factory, now: list[datetime]
+) -> None:
+    # An expensive evening that is already over must not make the night look dear.
+    store(session_factory, ["0.40", "0.30", "0.08", "0.05", "0.03", "0.04"], DAY_START)
+    now[0] = DAY_START + SLOT * 2 + timedelta(minutes=5)
+
+    body = client.get("/prices/upcoming").json()
+
+    assert [slot["start"] for slot in body["slots"]][:2] == [
+        "2026-12-09T00:30:00+02:00",
+        "2026-12-09T00:45:00+02:00",
+    ]
+    assert len(body["slots"]) == 4
+    assert body["slots"][0]["level"] == "expensive"
+    assert body["slots"][2]["level"] == "cheap"
+
+
+def test_upcoming_prices_empty_without_data(client: TestClient) -> None:
+    assert client.get("/prices/upcoming").json()["slots"] == []
+
+
 def test_prices_defaults_to_today_in_local_time(
     client: TestClient, session_factory, now: list[datetime]
 ) -> None:
