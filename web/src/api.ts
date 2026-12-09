@@ -1,0 +1,75 @@
+export type PriceLevel = 'cheap' | 'normal' | 'expensive'
+
+export type Activity = 'laundry' | 'sauna' | 'ev-charging'
+
+/** One 15-minute slot. Times are ISO strings with a Helsinki offset, prices EUR/kWh. */
+export interface PriceSlot {
+  start: string
+  end: string
+  price_with_tax: number
+  price_no_tax: number
+  level: PriceLevel
+}
+
+export interface UpcomingPrices {
+  area: string
+  unit: string
+  slots: PriceSlot[]
+}
+
+export interface PriceWindow {
+  start: string
+  end: string
+  average_price: number
+  reference_average: number
+  savings_percent: number | null
+  start_now_average: number | null
+  savings_vs_now_percent: number | null
+  estimated_cost_eur: number | null
+  start_now_cost_eur: number | null
+  savings_vs_now_eur: number | null
+}
+
+export interface Recommendation {
+  activity: Activity | null
+  duration_minutes: number
+  window_end: string | null
+  power_kw: number | null
+  unit: string
+  window: PriceWindow | null
+}
+
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(`/api${path}`, { signal, headers: { Accept: 'application/json' } })
+  if (!response.ok) {
+    throw new ApiError(response.status, `${path} vastasi ${response.status}`)
+  }
+  return (await response.json()) as T
+}
+
+function query(params: Record<string, string | number | undefined>): string {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined) search.set(key, String(value))
+  }
+  const text = search.toString()
+  return text ? `?${text}` : ''
+}
+
+export type Choice = { kind: 'activity'; activity: Activity } | { kind: 'custom'; minutes: number }
+
+export function recommendationPath(choice: Choice, windowEnd?: string): string {
+  if (choice.kind === 'activity') {
+    return `/recommendations/${choice.activity}${query({ window_end: windowEnd })}`
+  }
+  return `/recommendations/window${query({ duration_minutes: choice.minutes, window_end: windowEnd })}`
+}

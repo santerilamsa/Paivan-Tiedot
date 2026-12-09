@@ -1,0 +1,435 @@
+:root {
+  /* Kaamos: Oulu in December. Cold means cheap, the sauna stove's glow means expensive. */
+  --hanki: #eef3f7;
+  --kaamos: #1c2a4a;
+  --kaamos-soft: #4a5a78;
+  --hamara: #d5deea;
+  --jaa: #3e8fb0;
+  --jaa-ink: #1f6a8a;
+  --usva: #9aa7b8;
+  --usva-ink: #56657c;
+  --kiuas: #d9822b;
+  --kiuas-ink: #9c4f0c;
+
+  --display: 'Familjen Grotesk', 'Helvetica Neue', Arial, sans-serif;
+  --text: 'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, sans-serif;
+
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --measure: 40rem;
+
+  color-scheme: light;
+  font-family: var(--text);
+  font-size: 106.25%; /* 17 px */
+  line-height: 1.55;
+  color: var(--kaamos);
+  background: var(--hanki);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+p,
+fieldset {
+  margin: 0;
+}
+
+.page {
+  width: min(72rem, 100% - 2 * var(--gutter));
+  margin-inline: auto;
+  padding-block: 2rem 3rem;
+}
+
+/* Header */
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--hamara);
+}
+
+.wordmark {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 1.5rem;
+  letter-spacing: -0.01em;
+}
+
+.header-meta {
+  color: var(--kaamos-soft);
+}
+
+main > section {
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+}
+
+h2 {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 1.375rem;
+  line-height: 1.25;
+  margin-bottom: 0.75rem;
+}
+
+.notice {
+  color: var(--kaamos-soft);
+  max-width: var(--measure);
+}
+
+/* Price now */
+
+.now-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.75rem;
+  font-family: var(--display);
+}
+
+.now-value {
+  font-size: clamp(4.5rem, 15vw, 8.5rem);
+  font-weight: 600;
+  line-height: 0.85;
+  letter-spacing: -0.035em;
+}
+
+.now-unit {
+  font-size: 1.375rem;
+  font-weight: 500;
+}
+
+.now-level {
+  font-size: 1.375rem;
+  font-weight: 500;
+  padding-left: 0.75rem;
+  border-left: 2px solid currentColor;
+}
+
+.now-price.level-cheap {
+  color: var(--jaa-ink);
+}
+.now-price.level-normal {
+  color: var(--kaamos);
+}
+.now-price.level-expensive {
+  color: var(--kiuas-ink);
+}
+
+.now-summary {
+  margin-top: 1rem;
+  max-width: var(--measure);
+  font-size: 1.125rem;
+}
+
+/* Planner */
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.choice {
+  font: inherit;
+  font-weight: 700;
+  color: var(--kaamos);
+  background: transparent;
+  border: 1.5px solid var(--usva);
+  border-radius: 0.5rem;
+  padding: 0.55rem 1rem;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.choice:hover {
+  border-color: var(--kaamos);
+}
+
+.choice[aria-pressed='true'] {
+  background: var(--kaamos);
+  border-color: var(--kaamos);
+  color: var(--hanki);
+}
+
+.choice-detail {
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+:focus-visible {
+  outline: 3px solid var(--jaa);
+  outline-offset: 2px;
+}
+
+.custom {
+  margin-top: 1rem;
+  display: grid;
+  gap: 0.25rem;
+  max-width: 26rem;
+}
+
+.custom label {
+  font-weight: 700;
+}
+
+.custom input {
+  font: inherit;
+  color: var(--kaamos);
+  background: #fff;
+  border: 1.5px solid var(--usva);
+  border-radius: 0.5rem;
+  padding: 0.45rem 0.75rem;
+  width: 8rem;
+}
+
+.custom input[aria-invalid='true'] {
+  border-color: var(--kiuas-ink);
+}
+
+.field-help {
+  color: var(--kaamos-soft);
+  font-size: 0.9375rem;
+}
+
+.field-error {
+  color: var(--kiuas-ink);
+  font-size: 0.9375rem;
+}
+
+.deadline {
+  border: 0;
+  padding: 0;
+  margin-top: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  align-items: center;
+}
+
+.deadline legend {
+  float: left;
+  font-weight: 700;
+  margin-right: 0.5rem;
+  padding: 0;
+}
+
+.deadline-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
+.deadline-option input {
+  accent-color: var(--kaamos);
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+}
+
+.result {
+  margin-top: 1.75rem;
+  max-width: var(--measure);
+}
+
+.result-when {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: clamp(1.625rem, 4vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.result-detail {
+  margin-top: 0.5rem;
+  font-size: 1.125rem;
+}
+
+/* Timeline */
+
+.timeline-legend {
+  color: var(--kaamos-soft);
+  font-size: 0.9375rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 2px;
+  margin-left: 0.6rem;
+}
+
+.swatch:first-child {
+  margin-left: 0;
+}
+
+.swatch.level-cheap {
+  background: var(--jaa);
+}
+.swatch.level-normal {
+  background: var(--usva);
+}
+.swatch.level-expensive {
+  background: var(--kiuas);
+}
+.swatch-night {
+  background: var(--hamara);
+}
+
+.timeline-plot {
+  position: relative;
+  margin-top: 0.75rem;
+  min-height: 260px;
+}
+
+.timeline-plot svg {
+  display: block;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.night {
+  fill: var(--hamara);
+}
+
+.grid line {
+  stroke: var(--kaamos);
+  stroke-opacity: 0.08;
+}
+
+.grid text,
+.axis-unit,
+.tick text {
+  fill: var(--kaamos-soft);
+  font-size: 0.8125rem;
+}
+
+.tick line {
+  stroke: var(--kaamos-soft);
+}
+
+.tick.midnight text {
+  fill: var(--kaamos);
+  font-weight: 700;
+}
+
+.bar.level-cheap {
+  fill: var(--jaa);
+}
+.bar.level-normal {
+  fill: var(--usva);
+}
+.bar.level-expensive {
+  fill: var(--kiuas);
+}
+
+.bar.hovered {
+  fill: var(--kaamos);
+  fill-opacity: 1;
+}
+
+.baseline {
+  stroke: var(--kaamos);
+  stroke-opacity: 0.4;
+}
+
+.now-marker line {
+  stroke: var(--kaamos);
+  stroke-width: 2;
+}
+
+.now-marker text {
+  fill: var(--kaamos);
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+/* The one moment of motion: the bracket glides to the chosen window. */
+.bracket {
+  position: absolute;
+  top: 24px;
+  height: 24px;
+  border: 2px solid var(--kaamos);
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  pointer-events: none;
+  transition:
+    left 450ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    width 450ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.bracket-label {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+
+.bracket.align-start .bracket-label {
+  left: 0;
+  transform: none;
+}
+
+.bracket.align-end .bracket-label {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.tip {
+  position: absolute;
+  top: 100%;
+  transform: translateX(-50%);
+  margin-top: 0.25rem;
+  background: var(--kaamos);
+  color: var(--hanki);
+  font-size: 0.875rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.375rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tip-time {
+  font-weight: 700;
+}
+
+.footer {
+  margin-top: 4rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--hamara);
+  color: var(--kaamos-soft);
+  font-size: 0.875rem;
+  max-width: var(--measure);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bracket {
+    transition: none;
+  }
+}

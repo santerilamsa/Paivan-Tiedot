@@ -1,0 +1,89 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ComponentProps } from 'react'
+import type { Recommendation } from '../api'
+import { Planner } from './Planner'
+
+const now = new Date('2026-12-09T17:20:00Z')
+
+const sauna: Recommendation = {
+  activity: 'sauna',
+  duration_minutes: 120,
+  window_end: null,
+  power_kw: 6,
+  unit: 'EUR/kWh',
+  window: {
+    start: '2026-12-10T02:30:00+02:00',
+    end: '2026-12-10T04:30:00+02:00',
+    average_price: 0.03716,
+    reference_average: 0.059,
+    savings_percent: 37,
+    start_now_average: 0.0524,
+    savings_vs_now_percent: 29.1,
+    estimated_cost_eur: 0.45,
+    start_now_cost_eur: 0.63,
+    savings_vs_now_eur: 0.18,
+  },
+}
+
+function renderPlanner(overrides: Partial<ComponentProps<typeof Planner>> = {}) {
+  const props: ComponentProps<typeof Planner> = {
+    now,
+    choice: { kind: 'activity', activity: 'sauna' },
+    onChoice: vi.fn(),
+    deadline: 'none',
+    onDeadline: vi.fn(),
+    presetMinutes: { laundry: 60, sauna: 120, 'ev-charging': 240 },
+    result: sauna,
+    failed: false,
+    ...overrides,
+  }
+  render(<Planner {...props} />)
+  return props
+}
+
+describe('Planner', () => {
+  it('tells when to start and how much it saves', () => {
+    renderPlanner()
+
+    expect(screen.getByText(/Aloita huomenna klo\s02\.30, valmis\s+klo\s04\.30/)).toBeInTheDocument()
+    expect(screen.getByText(/Säästät noin 0,18\s€ \(29 %\)/)).toBeInTheDocument()
+  })
+
+  it('shows durations the backend uses on the presets', () => {
+    renderPlanner()
+
+    expect(screen.getByRole('button', { name: /Sauna 2 h/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /Auton lataus 4 h/ })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('switches activity and deadline', async () => {
+    const props = renderPlanner()
+
+    await userEvent.click(screen.getByRole('button', { name: /Pyykit/ }))
+    await userEvent.click(screen.getByLabelText('huomisaamuna klo 7'))
+
+    expect(props.onChoice).toHaveBeenCalledWith({ kind: 'activity', activity: 'laundry' })
+    expect(props.onDeadline).toHaveBeenCalledWith('morning')
+  })
+
+  it('only sends custom durations in whole quarters', async () => {
+    const props = renderPlanner({ choice: { kind: 'custom', minutes: 90 } })
+    const input = screen.getByLabelText('Kesto minuutteina')
+
+    await userEvent.clear(input)
+    await userEvent.type(input, '50')
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(props.onChoice).not.toHaveBeenCalledWith({ kind: 'custom', minutes: 50 })
+
+    await userEvent.clear(input)
+    await userEvent.type(input, '45')
+    expect(props.onChoice).toHaveBeenLastCalledWith({ kind: 'custom', minutes: 45 })
+  })
+
+  it('explains a missing window instead of showing nothing', () => {
+    renderPlanner({ result: { ...sauna, window: null } })
+
+    expect(screen.getByText(/Huomisen hinnat julkaistaan noin klo 14/)).toBeInTheDocument()
+  })
+})
