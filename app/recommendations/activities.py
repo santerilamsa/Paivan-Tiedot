@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 from enum import StrEnum
 
 
@@ -9,11 +10,16 @@ class Activity(StrEnum):
 
     @property
     def duration(self) -> timedelta:
-        return _DURATIONS[self]
+        return _PROFILES[self][0]
+
+    @property
+    def power_kw(self) -> Decimal:
+        """Rough average power draw, used to turn prices into euros."""
+        return _PROFILES[self][1]
 
 
-_DURATIONS = {
-    Activity.LAUNDRY: timedelta(hours=1),
-    Activity.SAUNA: timedelta(hours=2),
-    Activity.EV_CHARGING: timedelta(hours=4),
+_PROFILES = {
+    Activity.LAUNDRY: (timedelta(hours=1), Decimal("1.0")),
+    Activity.SAUNA: (timedelta(hours=2), Decimal("6.0")),
+    Activity.EV_CHARGING: (timedelta(hours=4), Decimal("11.0")),
 }

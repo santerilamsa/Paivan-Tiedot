@@ -62,6 +62,15 @@ def test_prices_returns_local_day(client: TestClient, session_factory) -> None:
     assert body["slots"][0]["start"] == "2026-12-09T00:00:00+02:00"
     assert body["slots"][-1]["end"] == "2026-12-10T00:00:00+02:00"
     assert body["slots"][0]["price_with_tax"] == 0.1
+    assert {slot["level"] for slot in body["slots"]} == {"normal"}  # a flat day
+
+
+def test_prices_have_levels_relative_to_the_day(client: TestClient, session_factory) -> None:
+    store(session_factory, ["0.02", "0.10", "0.30"], DAY_START)
+
+    body = client.get("/prices", params={"date": "2026-12-09"}).json()
+
+    assert [slot["level"] for slot in body["slots"]] == ["cheap", "normal", "expensive"]
 
 
 def test_prices_defaults_to_today_in_local_time(
@@ -101,6 +110,11 @@ def test_recommendation_finds_cheapest_upcoming_window(
     assert body["window"]["savings_percent"] == 62.5
     assert body["window"]["start_now_average"] == 9.0
     assert body["window"]["savings_vs_now_percent"] == 77.8
+    # Laundry draws 1 kW for an hour.
+    assert body["power_kw"] == 1.0
+    assert body["window"]["estimated_cost_eur"] == 2.0
+    assert body["window"]["start_now_cost_eur"] == 9.0
+    assert body["window"]["savings_vs_now_eur"] == 7.0
 
 
 def test_recommendation_without_enough_data_has_no_window(
@@ -146,6 +160,33 @@ def test_custom_duration_with_window_end(
     assert body["window"]["average_price"] == 3.0
     assert body["window"]["start_now_average"] == 4.0
     assert body["window"]["savings_vs_now_percent"] == 25.0
+    assert body["power_kw"] is None
+    assert body["window"]["estimated_cost_eur"] is None
+    assert body["window"]["savings_vs_now_eur"] is None
+
+
+def test_power_kw_gives_euro_estimates(
+    client: TestClient, session_factory, now: list[datetime]
+) -> None:
+    store(session_factory, ["0.20", "0.10", "0.10"], DAY_START)
+
+    body = client.get(
+        "/recommendations/window", params={"duration_minutes": 30, "power_kw": "3"}
+    ).json()
+
+    # 3 kW for half an hour is 1.5 kWh.
+    assert body["window"]["estimated_cost_eur"] == 0.15
+    assert body["window"]["start_now_cost_eur"] == 0.23
+    assert body["window"]["savings_vs_now_eur"] == 0.08
+
+
+def test_power_kw_overrides_activity_default(client: TestClient, session_factory) -> None:
+    store(session_factory, ["0.10"] * 16, DAY_START)
+
+    body = client.get("/recommendations/ev-charging", params={"power_kw": "3.7"}).json()
+
+    assert body["power_kw"] == 3.7
+    assert body["window"]["estimated_cost_eur"] == 1.48
 
 
 def test_window_end_also_limits_activities(
@@ -177,6 +218,7 @@ def test_start_now_baseline_is_null_without_current_price(
     [
         {"duration_minutes": 50},
         {"duration_minutes": 0},
+        {"duration_minutes": 60, "power_kw": "0"},
         {"duration_minutes": 60, "window_end": "2026-12-08T12:00:00+02:00"},
     ],
 )

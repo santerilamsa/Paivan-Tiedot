@@ -1,12 +1,13 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from app.prices.provider import PricePoint
 
 PRICE_PRECISION = Decimal("0.00001")
 PERCENT_PRECISION = Decimal("0.1")
+EURO_PRECISION = Decimal("0.01")
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,3 +129,9 @@ def start_now_price(
         return None
     total = sum((s.price_with_tax for s in run), Decimal(0))
     return (total / size).quantize(PRICE_PRECISION)
+
+
+def run_cost(average_price: Decimal, power_kw: Decimal, duration: timedelta) -> Decimal:
+    """Cost in euros of drawing `power_kw` for `duration` at `average_price` EUR/kWh."""
+    hours = Decimal(duration // timedelta(seconds=1)) / 3600
+    return (average_price * power_kw * hours).quantize(EURO_PRECISION, rounding=ROUND_HALF_UP)
