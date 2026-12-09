@@ -6,7 +6,7 @@ import pytest
 
 from app.prices.provider import PricePoint
 from app.recommendations.activities import Activity
-from app.recommendations.windows import cheapest_window, start_now_price
+from app.recommendations.windows import cheapest_window, run_cost, start_now_price
 
 HELSINKI = ZoneInfo("Europe/Helsinki")
 START = datetime(2026, 12, 8, 22, 0, tzinfo=UTC)  # 00:00 in Helsinki
@@ -185,3 +185,9 @@ def test_start_now_price_needs_full_consecutive_run() -> None:
 
     assert start_now_price(data, START, timedelta(minutes=45)) is None
     assert start_now_price(data, START - SLOT, timedelta(minutes=15)) is None
+
+
+def test_run_cost_multiplies_price_power_and_time() -> None:
+    # 0.12 EUR/kWh * 6 kW * 2 h = 1.44 EUR
+    assert run_cost(Decimal("0.12"), Decimal("6"), timedelta(hours=2)) == Decimal("1.44")
+    assert run_cost(Decimal("0.10"), Decimal("11"), timedelta(minutes=45)) == Decimal("0.83")
