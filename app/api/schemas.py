@@ -1,0 +1,40 @@
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated
+
+from pydantic import BaseModel, PlainSerializer
+
+# Prices are exact Decimals internally but plain JSON numbers on the wire.
+Price = Annotated[Decimal, PlainSerializer(float, return_type=float, when_used="json")]
+
+
+class PriceSlotOut(BaseModel):
+    start: datetime
+    end: datetime
+    price_with_tax: Price
+    price_no_tax: Price
+
+
+class DayPrices(BaseModel):
+    area: str
+    date: date
+    unit: str = "EUR/kWh"
+    slots: list[PriceSlotOut]
+
+
+class WindowOut(BaseModel):
+    start: datetime
+    end: datetime
+    average_price: Price
+    reference_average: Price
+    savings_percent: Price | None
+    start_now_average: Price | None
+    savings_vs_now_percent: Price | None
+
+
+class Recommendation(BaseModel):
+    activity: str | None
+    duration_minutes: int
+    window_end: datetime | None
+    unit: str = "EUR/kWh"
+    window: WindowOut | None
