@@ -4,6 +4,12 @@ import { addDays, localDate, TIME_ZONE } from './time'
 const cents = new Intl.NumberFormat('fi-FI', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const euros = new Intl.NumberFormat('fi-FI', { style: 'currency', currency: 'EUR' })
 const degrees = new Intl.NumberFormat('fi-FI', { maximumFractionDigits: 0 })
+const tenths = new Intl.NumberFormat('fi-FI', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const signedTenths = new Intl.NumberFormat('fi-FI', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+  signDisplay: 'exceptZero',
+})
 const percent = new Intl.NumberFormat('fi-FI', { maximumFractionDigits: 0 })
 const clock = new Intl.DateTimeFormat('fi-FI', {
   timeZone: TIME_ZONE,
@@ -30,6 +36,23 @@ export function formatEuros(value: number): string {
 export function formatTemperature(celsius: number): string {
   const rounded = Math.round(celsius)
   return `${degrees.format(rounded === 0 ? 0 : rounded)} °C` // never "−0 °C"
+}
+
+/** "−3,5 °C"; measured values to a tenth, as FMI gives them. */
+export function formatMeasured(celsius: number): string {
+  return `${tenths.format(celsius)} °C`
+}
+
+/** "+4,3°" or "−1,0°", for a difference from the normal. */
+export function formatDifference(degrees: number): string {
+  return `${signedTenths.format(degrees)}°`
+}
+
+/** How a month so far compares with the normal, as a short sentence. */
+export function anomalyPhrase(anomaly: number): string {
+  if (Math.abs(anomaly) < 0.5) return 'Lähes tavanomainen, alle puoli astetta normaalista.'
+  const amount = tenths.format(Math.abs(anomaly))
+  return `${amount} astetta tavanomaista ${anomaly > 0 ? 'lämpimämpi' : 'kylmempi'}.`
 }
 
 export function formatPercent(value: number): string {

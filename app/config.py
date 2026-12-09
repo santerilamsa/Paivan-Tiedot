@@ -16,6 +16,9 @@ class Settings(BaseSettings):
 
     weather_place: str = "Oulu"
     fmi_base_url: str = "https://opendata.fmi.fi"
+    # Oulu airport: the city's station with a full 1991–2020 normal series.
+    climate_station: int = 101786
+    climate_station_name: str = "Oulun lentoasema"
 
 
 @lru_cache

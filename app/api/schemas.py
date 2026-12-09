@@ -62,6 +62,27 @@ class ForecastHourOut(BaseModel):
     precipitation_mm: Measurement | None
 
 
+class HistoryDayOut(BaseModel):
+    date: date
+    mean_c: Measurement
+    normal_c: Measurement
+    anomaly_c: Measurement
+
+
+class WeatherHistoryOut(BaseModel):
+    """This month so far against the normal. The averages are null before the first
+    observed day of the month."""
+
+    station: str
+    normal_period: str
+    month: date
+    days_in_month: int
+    mean_c: Measurement | None
+    normal_c: Measurement | None
+    anomaly_c: Measurement | None
+    days: list[HistoryDayOut]
+
+
 class WeatherForecastOut(BaseModel):
     place: str
     hours: list[ForecastHourOut]

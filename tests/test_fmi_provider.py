@@ -4,7 +4,8 @@ from decimal import Decimal
 import httpx
 import pytest
 
-from app.weather.provider import FmiForecastProvider, ForecastFetchError, parse_forecast
+from app.weather.fmi import FmiFetchError
+from app.weather.provider import FmiForecastProvider, parse_forecast
 
 
 def element(time: str, name: str, value: str) -> str:
@@ -74,12 +75,12 @@ def test_rejected_query_is_an_error() -> None:
   <Exception exceptionCode="InvalidParameterValue"/>
 </ExceptionReport>"""
 
-    with pytest.raises(ForecastFetchError, match="rejected"):
+    with pytest.raises(FmiFetchError, match="rejected"):
         parse_forecast(report)
 
 
 def test_invalid_xml_is_an_error() -> None:
-    with pytest.raises(ForecastFetchError, match="invalid XML"):
+    with pytest.raises(FmiFetchError, match="invalid XML"):
         parse_forecast(b"<not closed")
 
 
@@ -88,7 +89,7 @@ def test_entity_expansion_is_refused() -> None:
 <!DOCTYPE lolz [<!ENTITY lol "lol"><!ENTITY lol2 "&lol;&lol;&lol;&lol;">]>
 <wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0">&lol2;</wfs:FeatureCollection>"""
 
-    with pytest.raises(ForecastFetchError):
+    with pytest.raises(FmiFetchError):
         parse_forecast(bomb)
 
 
@@ -118,5 +119,5 @@ def test_requests_hourly_point_forecast_for_place() -> None:
 def test_http_error_is_a_fetch_error() -> None:
     provider = provider_returning(lambda request: httpx.Response(503))
 
-    with pytest.raises(ForecastFetchError, match="FMI request failed"):
+    with pytest.raises(FmiFetchError, match="FMI request failed"):
         provider.fetch("Oulu")

@@ -1,5 +1,5 @@
 import { formatDuration } from './activities'
-import { formatCents, formatClock, relativeDay } from './format'
+import { anomalyPhrase, formatCents, formatClock, formatDifference, formatMeasured, relativeDay } from './format'
 
 describe('formatting for Finnish readers', () => {
   it('shows EUR/kWh as cents with a decimal comma', () => {
@@ -25,5 +25,17 @@ describe('formatting for Finnish readers', () => {
     expect(formatDuration(45)).toBe('45 min')
     expect(formatDuration(60)).toBe('1 h')
     expect(formatDuration(90)).toBe('1,5 h')
+  })
+
+  it('says how the month so far compares with the normal', () => {
+    expect(anomalyPhrase(4.5)).toBe('4,5 astetta tavanomaista lämpimämpi.')
+    expect(anomalyPhrase(-1)).toBe('1,0 astetta tavanomaista kylmempi.')
+    expect(anomalyPhrase(0.4)).toBe('Lähes tavanomainen, alle puoli astetta normaalista.')
+  })
+
+  it('shows measured temperatures and differences to a tenth', () => {
+    expect(formatMeasured(-3.5)).toBe('−3,5 °C')
+    expect(formatDifference(4.3)).toBe('+4,3°')
+    expect(formatDifference(-1)).toBe('−1,0°')
   })
 })

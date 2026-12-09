@@ -9,8 +9,10 @@ from app.config import Settings
 from app.db import get_session_factory
 from app.prices.ingest import ingest_prices
 from app.prices.provider import PriceFetchError, SpotHintaProvider, make_spot_hinta_client
-from app.weather.ingest import ingest_forecast
-from app.weather.provider import FmiForecastProvider, ForecastFetchError, make_fmi_client
+from app.weather.climate import FmiClimateProvider
+from app.weather.fmi import FmiFetchError, make_fmi_client
+from app.weather.ingest import ingest_climate, ingest_forecast
+from app.weather.provider import FmiForecastProvider
 
 logger = logging.getLogger(__name__)
 
@@ -29,8 +31,19 @@ def run_forecast_ingestion(settings: Settings) -> None:
             ingest_forecast(
                 get_session_factory(), FmiForecastProvider(client), settings.weather_place
             )
-        except ForecastFetchError:
+        except FmiFetchError:
             logger.exception("Forecast ingestion failed; retrying on the next run")
+
+
+def run_climate_ingestion(settings: Settings) -> None:
+    today = datetime.now(ZoneInfo(settings.timezone)).date()
+    with make_fmi_client(settings.fmi_base_url) as client:
+        try:
+            ingest_climate(
+                get_session_factory(), FmiClimateProvider(client), settings.climate_station, today
+            )
+        except FmiFetchError:
+            logger.exception("Climate ingestion failed; retrying on the next run")
 
 
 def build_scheduler(settings: Settings) -> BackgroundScheduler:
@@ -53,6 +66,16 @@ def build_scheduler(settings: Settings) -> BackgroundScheduler:
         CronTrigger(minute=17, timezone=tz),
         args=[settings],
         id="ingest_forecast",
+        next_run_time=datetime.now(tz),
+        max_instances=1,
+        coalesce=True,
+    )
+    # Yesterday's daily statistics appear in the morning; the afternoon run catches late ones.
+    scheduler.add_job(
+        run_climate_ingestion,
+        CronTrigger(hour="7,13", minute=40, timezone=tz),
+        args=[settings],
+        id="ingest_climate",
         next_run_time=datetime.now(tz),
         max_instances=1,
         coalesce=True,
