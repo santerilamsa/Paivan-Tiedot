@@ -29,6 +29,26 @@ export interface WeatherForecast {
   hours: ForecastHour[]
 }
 
+/** One observed day; `date` is YYYY-MM-DD, temperatures °C to a tenth. */
+export interface HistoryDay {
+  date: string
+  mean_c: number
+  normal_c: number
+  anomaly_c: number
+}
+
+/** This month so far against the normal; the averages are null before the first observed day. */
+export interface WeatherHistory {
+  station: string
+  normal_period: string
+  month: string
+  days_in_month: number
+  mean_c: number | null
+  normal_c: number | null
+  anomaly_c: number | null
+  days: HistoryDay[]
+}
+
 export interface PriceWindow {
   start: string
   end: string

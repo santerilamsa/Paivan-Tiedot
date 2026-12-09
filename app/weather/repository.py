@@ -1,11 +1,13 @@
-from collections.abc import Sequence
-from datetime import datetime
+from collections.abc import Mapping, Sequence
+from datetime import date, datetime
+from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.weather.models import WeatherForecast
+from app.weather.climate import DailyObservation
+from app.weather.models import ClimateNormal, WeatherDaily, WeatherForecast
 from app.weather.provider import ForecastPoint
 
 
@@ -57,3 +59,73 @@ def get_forecast(
         )
         for row in session.scalars(stmt.order_by(WeatherForecast.valid_at))
     ]
+
+
+def upsert_daily(session: Session, station: int, days: Sequence[DailyObservation]) -> int:
+    """Insert or replace daily observations; FMI may revise a recent day."""
+    if not days:
+        return 0
+
+    stmt = insert(WeatherDaily).values(
+        [
+            {
+                "station": station,
+                "day": d.day,
+                "mean_c": d.mean_c,
+                "min_c": d.min_c,
+                "max_c": d.max_c,
+                "precipitation_mm": d.precipitation_mm,
+                "snow_depth_cm": d.snow_depth_cm,
+            }
+            for d in days
+        ]
+    )
+    stmt = stmt.on_conflict_do_update(
+        index_elements=[WeatherDaily.station, WeatherDaily.day],
+        set_={
+            "mean_c": stmt.excluded.mean_c,
+            "min_c": stmt.excluded.min_c,
+            "max_c": stmt.excluded.max_c,
+            "precipitation_mm": stmt.excluded.precipitation_mm,
+            "snow_depth_cm": stmt.excluded.snow_depth_cm,
+            "fetched_at": func.now(),
+        },
+    )
+    session.execute(stmt)
+    return len(days)
+
+
+def get_daily(session: Session, station: int, start: date, end: date) -> list[DailyObservation]:
+    """Observations for days in [start, end), oldest first."""
+    stmt = (
+        select(WeatherDaily)
+        .where(WeatherDaily.station == station, WeatherDaily.day >= start, WeatherDaily.day < end)
+        .order_by(WeatherDaily.day)
+    )
+    return [
+        DailyObservation(
+            day=row.day,
+            mean_c=row.mean_c,
+            min_c=row.min_c,
+            max_c=row.max_c,
+            precipitation_mm=row.precipitation_mm,
+            snow_depth_cm=row.snow_depth_cm,
+        )
+        for row in session.scalars(stmt)
+    ]
+
+
+def upsert_normals(session: Session, station: int, normals: Mapping[int, Decimal]) -> None:
+    stmt = insert(ClimateNormal).values(
+        [{"station": station, "month": month, "mean_c": mean} for month, mean in normals.items()]
+    )
+    stmt = stmt.on_conflict_do_update(
+        index_elements=[ClimateNormal.station, ClimateNormal.month],
+        set_={"mean_c": stmt.excluded.mean_c, "fetched_at": func.now()},
+    )
+    session.execute(stmt)
+
+
+def get_normals(session: Session, station: int) -> dict[int, Decimal]:
+    stmt = select(ClimateNormal).where(ClimateNormal.station == station)
+    return {row.month: row.mean_c for row in session.scalars(stmt)}

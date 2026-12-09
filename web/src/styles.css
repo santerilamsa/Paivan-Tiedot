@@ -10,6 +10,8 @@
   --usva-ink: #56657c;
   --kiuas: #d9822b;
   --kiuas-ink: #9c4f0c;
+  --suoja: #b65c72; /* thaw: a mild day in winter */
+  --suoja-ink: #8e3b52;
 
   --display: 'Familjen Grotesk', 'Helvetica Neue', Arial, sans-serif;
   --text: 'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, sans-serif;
@@ -453,6 +455,86 @@ h2 {
 
 .tip-time {
   font-weight: 700;
+}
+
+/* Month so far */
+
+.month-lead {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  max-width: var(--measure);
+}
+
+.month-lead.tone-warmer {
+  color: var(--suoja-ink);
+}
+.month-lead.tone-colder {
+  color: var(--jaa-ink);
+}
+
+.month-detail {
+  margin-top: 0.5rem;
+  font-size: 1.125rem;
+  max-width: var(--measure);
+}
+
+.month-legend {
+  margin-top: 1.25rem;
+}
+
+.swatch.tone-warmer,
+.day-bar.tone-warmer {
+  background: var(--suoja);
+  fill: var(--suoja);
+}
+.swatch.tone-colder,
+.day-bar.tone-colder {
+  background: var(--jaa);
+  fill: var(--jaa);
+}
+
+.month-plot {
+  position: relative;
+  margin-top: 0.5rem;
+  min-height: 150px;
+}
+
+.month-plot svg {
+  display: block;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.day-bar.hovered {
+  fill: var(--kaamos);
+}
+
+.normal-line line {
+  stroke: var(--kaamos);
+  stroke-width: 1.25;
+}
+
+.normal-line text,
+.day-tick {
+  fill: var(--kaamos-soft);
+  font-size: 0.8125rem;
+}
+
+.day-pending {
+  fill: var(--usva);
+}
+
+.month-source {
+  margin-top: 0.75rem;
+  color: var(--kaamos-soft);
+  font-size: 0.875rem;
+}
+
+.footer p + p {
+  margin-top: 0.5rem;
 }
 
 .footer {

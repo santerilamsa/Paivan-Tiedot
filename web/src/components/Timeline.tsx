@@ -1,10 +1,11 @@
 import { scaleLinear, scaleTime } from 'd3-scale'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ForecastHour, PriceSlot } from '../api'
 import { formatCents, formatClock, formatDay, formatTemperature, LEVEL_LABEL } from '../format'
 import { nightsBetween } from '../night'
 import { hourAt, temperatureRuns } from '../temperature'
 import { localHourMinute } from '../time'
+import { useWidth } from '../useWidth'
 
 export interface Highlight {
   start: string
@@ -199,19 +200,6 @@ function Plot({ slots: visible, forecast, now, highlight, width }: Props & { wid
         )}
     </>
   )
-}
-
-function useWidth(ref: React.RefObject<HTMLDivElement | null>): number {
-  const [width, setWidth] = useState(0)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    setWidth(el.clientWidth)
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [ref])
-  return width
 }
 
 interface Tick {
