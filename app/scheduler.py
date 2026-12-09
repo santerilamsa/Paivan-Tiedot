@@ -9,6 +9,8 @@ from app.config import Settings
 from app.db import get_session_factory
 from app.prices.ingest import ingest_prices
 from app.prices.provider import PriceFetchError, SpotHintaProvider, make_spot_hinta_client
+from app.road.ingest import ingest_road_weather
+from app.road.provider import DigitrafficProvider, RoadFetchError, make_digitraffic_client
 from app.weather.climate import FmiClimateProvider
 from app.weather.fmi import FmiFetchError, make_fmi_client
 from app.weather.ingest import ingest_climate, ingest_forecast
@@ -46,6 +48,19 @@ def run_climate_ingestion(settings: Settings) -> None:
             logger.exception("Climate ingestion failed; retrying on the next run")
 
 
+def run_road_ingestion(settings: Settings) -> None:
+    with make_digitraffic_client(settings.digitraffic_base_url) as client:
+        try:
+            ingest_road_weather(
+                get_session_factory(),
+                DigitrafficProvider(client),
+                settings.road_station,
+                settings.road_section,
+            )
+        except RoadFetchError:
+            logger.exception("Road weather ingestion failed; retrying on the next run")
+
+
 def build_scheduler(settings: Settings) -> BackgroundScheduler:
     tz = ZoneInfo(settings.timezone)
     scheduler = BackgroundScheduler(timezone=tz)
@@ -76,6 +91,16 @@ def build_scheduler(settings: Settings) -> BackgroundScheduler:
         CronTrigger(hour="7,13", minute=40, timezone=tz),
         args=[settings],
         id="ingest_climate",
+        next_run_time=datetime.now(tz),
+        max_instances=1,
+        coalesce=True,
+    )
+    # Stations report every few minutes; slipperiness can change within the hour.
+    scheduler.add_job(
+        run_road_ingestion,
+        CronTrigger(minute="*/10", timezone=tz),
+        args=[settings],
+        id="ingest_road_weather",
         next_run_time=datetime.now(tz),
         max_instances=1,
         coalesce=True,
