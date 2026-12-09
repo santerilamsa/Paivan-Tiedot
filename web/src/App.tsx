@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Activity, Choice, Recommendation, UpcomingPrices } from './api'
+import type { Activity, Choice, Recommendation, UpcomingPrices, WeatherForecast } from './api'
 import { recommendationPath } from './api'
 import { deviceLabel } from './activities'
 import { Header } from './components/Header'
@@ -15,6 +15,7 @@ const REFRESH_MS = 5 * 60_000
 export default function App() {
   const now = useNow()
   const prices = useJson<UpcomingPrices>('/prices/upcoming', REFRESH_MS)
+  const weather = useJson<WeatherForecast>('/weather/forecast', REFRESH_MS)
   const cheapestHour = useJson<Recommendation>('/recommendations/window?duration_minutes=60', REFRESH_MS)
   const presets = useJson<Recommendation[]>('/recommendations', REFRESH_MS)
 
@@ -57,7 +58,7 @@ export default function App() {
           result={result.data}
           failed={!!result.error && !result.data}
         />
-        <Timeline slots={slots} now={now} highlight={highlight} />
+        <Timeline slots={slots} forecast={weather.data?.hours ?? []} now={now} highlight={highlight} />
       </main>
       <footer className="footer">
         <p>

@@ -6,8 +6,9 @@ from pydantic import BaseModel, PlainSerializer
 
 from app.prices.levels import PriceLevel
 
-# Prices are exact Decimals internally but plain JSON numbers on the wire.
+# Exact Decimals internally, plain JSON numbers on the wire.
 Price = Annotated[Decimal, PlainSerializer(float, return_type=float, when_used="json")]
+Measurement = Price
 
 
 class PriceSlotOut(BaseModel):
@@ -52,3 +53,15 @@ class Recommendation(BaseModel):
     power_kw: Price | None
     unit: str = "EUR/kWh"
     window: WindowOut | None
+
+
+class ForecastHourOut(BaseModel):
+    time: datetime
+    temperature_c: Measurement | None
+    wind_speed_ms: Measurement | None
+    precipitation_mm: Measurement | None
+
+
+class WeatherForecastOut(BaseModel):
+    place: str
+    hours: list[ForecastHourOut]
