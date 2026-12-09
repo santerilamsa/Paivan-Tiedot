@@ -5,6 +5,14 @@ from typing import Annotated
 from pydantic import BaseModel, PlainSerializer
 
 from app.prices.levels import PriceLevel
+from app.road.provider import Surface
+from app.road.slipperiness import Level, Reason
+
+SLIPPERINESS_NAMES = {Level.NORMAL: "normal", Level.CAUTION: "caution", Level.SLIPPERY: "slippery"}
+# The level as a word on the wire: "normal", "caution" or "slippery".
+SlipperinessLevel = Annotated[
+    Level, PlainSerializer(SLIPPERINESS_NAMES.__getitem__, return_type=str, when_used="json")
+]
 
 # Exact Decimals internally, plain JSON numbers on the wire.
 Price = Annotated[Decimal, PlainSerializer(float, return_type=float, when_used="json")]
@@ -86,3 +94,36 @@ class WeatherHistoryOut(BaseModel):
 class WeatherForecastOut(BaseModel):
     place: str
     hours: list[ForecastHourOut]
+
+
+class RoadObservationOut(BaseModel):
+    measured_at: datetime
+    air_c: Measurement | None
+    road_c: Measurement | None
+    friction: Measurement | None
+    surface: Surface | None
+    current: bool
+    """False when the station has not reported for an hour; then it is not assessed."""
+
+
+class RoadFindingOut(BaseModel):
+    reason: Reason
+    level: SlipperinessLevel
+    at: datetime | None
+
+
+class RoadForecastOut(BaseModel):
+    time: datetime
+    level: SlipperinessLevel
+    road_c: Measurement | None
+    air_c: Measurement | None
+    road_surface: str | None
+
+
+class RoadConditionsOut(BaseModel):
+    station: str
+    section: str
+    level: SlipperinessLevel
+    findings: list[RoadFindingOut]
+    observation: RoadObservationOut | None
+    forecast: list[RoadForecastOut]

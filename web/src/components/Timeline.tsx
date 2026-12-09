@@ -6,6 +6,7 @@ import { nightsBetween } from '../night'
 import { hourAt, temperatureRuns } from '../temperature'
 import { localHourMinute } from '../time'
 import { useWidth } from '../useWidth'
+import { Key } from './Key'
 
 export interface Highlight {
   start: string
@@ -30,15 +31,15 @@ export function Timeline({ slots, forecast, now, highlight }: Props) {
 
   return (
     <section className="timeline" aria-labelledby="timeline-title">
-      <h2 id="timeline-title">Tulevat vartit</h2>
+      <h3 id="timeline-title" className="visually-hidden">
+        Tulevat vartit
+      </h3>
       <p className="timeline-legend">
-        <span className="swatch level-cheap" /> halpa <span className="swatch level-normal" /> tavallinen{' '}
-        <span className="swatch level-expensive" /> kallis <span className="swatch swatch-night" /> pimeää
-        {forecast.length > 0 && (
-          <>
-            <span className="swatch swatch-line" /> lämpötila
-          </>
-        )}
+        <Key swatch="level-cheap">halpa</Key>
+        <Key swatch="level-normal">tavallinen</Key>
+        <Key swatch="level-expensive">kallis</Key>
+        <Key swatch="swatch-night">pimeää</Key>
+        {forecast.length > 0 && <Key swatch="swatch-line">lämpötila</Key>}
       </p>
       <div className="timeline-plot" ref={box}>
         {slots.length === 0 ? (
@@ -98,6 +99,14 @@ function Plot({ slots: visible, forecast, now, highlight, width }: Props & { wid
             onPointerMove={onPointerMove}
             onPointerLeave={() => setHovered(null)}
           >
+            <defs>
+              {(['cheap', 'normal', 'expensive'] as const).map((level) => (
+                <linearGradient key={level} id={`bar-${level}`} className={`bar-${level}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" className="fade-tip" />
+                  <stop offset="1" className="fade-base" />
+                </linearGradient>
+              ))}
+            </defs>
             {nights.map((n) => (
               <rect
                 key={n.start.toISOString()}
@@ -119,18 +128,24 @@ function Plot({ slots: visible, forecast, now, highlight, width }: Props & { wid
             <text className="axis-unit" x={MARGIN.left - 6} y={MARGIN.top - 22} textAnchor="end">
               snt
             </text>
-            {visible.map((s) => {
+            {visible.map((s, i) => {
               const x0 = x(new Date(s.start))
+              const inWindow =
+                highlight !== null &&
+                new Date(s.start) >= new Date(highlight.start) &&
+                new Date(s.end) <= new Date(highlight.end)
               const top = y(Math.max(0, s.price_with_tax))
               const bottom = y(Math.min(0, s.price_with_tax))
               return (
                 <rect
                   key={s.start}
-                  className={`bar level-${s.level}${hovered === s ? ' hovered' : ''}`}
+                  className={`bar level-${s.level}${inWindow ? ' lit' : highlight ? ' dim' : ''}${hovered === s ? ' hovered' : ''}`}
                   x={x0}
                   width={Math.max(x(new Date(s.end)) - x0 - gap, 0.5)}
                   y={top}
                   height={Math.max(bottom - top, 1)}
+                  rx={gap ? 1.5 : 0}
+                  style={{ '--i': i } as React.CSSProperties}
                 />
               )
             })}

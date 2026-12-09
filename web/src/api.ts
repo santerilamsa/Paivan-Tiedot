@@ -49,6 +49,58 @@ export interface WeatherHistory {
   days: HistoryDay[]
 }
 
+export type RoadLevel = 'normal' | 'caution' | 'slippery'
+
+export type RoadReason =
+  | 'ice'
+  | 'snow'
+  | 'slush'
+  | 'frost'
+  | 'very_low_friction'
+  | 'low_friction'
+  | 'wet_near_freezing'
+  | 'frost_forming'
+  | 'station_warning'
+  | 'forecast_poor'
+  | 'forecast_very_poor'
+  | 'forecast_slippery'
+
+export type RoadSurface =
+  | 'sensor_fault'
+  | 'dry'
+  | 'moist'
+  | 'wet'
+  | 'wet_salted'
+  | 'frost'
+  | 'snow'
+  | 'ice'
+  | 'moist_salted'
+  | 'slush'
+
+/** Why the level is what it is; `at` is set when a forecast expects it, null for now. */
+export interface RoadFinding {
+  reason: RoadReason
+  level: RoadLevel
+  at: string | null
+}
+
+export interface RoadConditions {
+  station: string
+  section: string
+  level: RoadLevel
+  findings: RoadFinding[]
+  observation: {
+    measured_at: string
+    air_c: number | null
+    road_c: number | null
+    friction: number | null
+    surface: RoadSurface | null
+    /** False when the station has been silent for an hour; then it is not assessed. */
+    current: boolean
+  } | null
+  forecast: { time: string; level: RoadLevel; road_c: number | null; air_c: number | null; road_surface: string | null }[]
+}
+
 export interface PriceWindow {
   start: string
   end: string

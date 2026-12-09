@@ -1,11 +1,20 @@
 import { useState } from 'react'
-import type { Activity, Choice, Recommendation, UpcomingPrices, WeatherForecast, WeatherHistory } from './api'
+import type {
+  Activity,
+  Choice,
+  Recommendation,
+  RoadConditions,
+  UpcomingPrices,
+  WeatherForecast,
+  WeatherHistory,
+} from './api'
 import { recommendationPath } from './api'
 import { deviceLabel } from './activities'
 import { Header } from './components/Header'
 import { MonthWeather } from './components/MonthWeather'
 import { NowPrice } from './components/NowPrice'
 import { Planner } from './components/Planner'
+import { RoadNow } from './components/RoadNow'
 import { Timeline } from './components/Timeline'
 import { formatClock } from './format'
 import { type Deadline, deadlineEnd } from './time'
@@ -19,6 +28,7 @@ export default function App() {
   const weather = useJson<WeatherForecast>('/weather/forecast', REFRESH_MS)
   const cheapestHour = useJson<Recommendation>('/recommendations/window?duration_minutes=60', REFRESH_MS)
   const history = useJson<WeatherHistory>('/weather/history', REFRESH_MS)
+  const road = useJson<RoadConditions>('/road/conditions', 2 * 60_000)
   const presets = useJson<Recommendation[]>('/recommendations', REFRESH_MS)
 
   const [choice, setChoice] = useState<Choice>({ kind: 'activity', activity: 'sauna' })
@@ -44,23 +54,28 @@ export default function App() {
     <div className="page">
       <Header now={now} />
       <main>
-        <NowPrice
-          now={now}
-          slots={prices.data ? slots : undefined}
-          cheapestHour={cheapestHour.data}
-          failed={!!prices.error && !prices.data}
-        />
-        <Planner
-          now={now}
-          choice={choice}
-          onChoice={setChoice}
-          deadline={deadline}
-          onDeadline={setDeadline}
-          presetMinutes={presetMinutes}
-          result={result.data}
-          failed={!!result.error && !result.data}
-        />
-        <Timeline slots={slots} forecast={weather.data?.hours ?? []} now={now} highlight={highlight} />
+        <div className="now-row">
+          <NowPrice
+            now={now}
+            slots={prices.data ? slots : undefined}
+            cheapestHour={cheapestHour.data}
+            failed={!!prices.error && !prices.data}
+          />
+          <RoadNow conditions={road.data} failed={!!road.error && !road.data} />
+        </div>
+        <div className="panel plan">
+          <Planner
+            now={now}
+            choice={choice}
+            onChoice={setChoice}
+            deadline={deadline}
+            onDeadline={setDeadline}
+            presetMinutes={presetMinutes}
+            result={result.data}
+            failed={!!result.error && !result.data}
+          />
+          <Timeline slots={slots} forecast={weather.data?.hours ?? []} now={now} highlight={highlight} />
+        </div>
         <MonthWeather history={history.data} failed={!!history.error && !history.data} />
       </main>
       <footer className="footer">
@@ -68,7 +83,10 @@ export default function App() {
           Hinnat: spot-hinta.fi. Hinnat sisältävät arvonlisäveron, mutta eivät siirtomaksua eivätkä
           sähköyhtiön marginaalia. Euromäärät ovat arvioita laitteen tyypillisen tehon mukaan.
         </p>
-        <p>Sääennuste, havainnot ja normaalit: Ilmatieteen laitos, avoin data (CC BY 4.0).</p>
+        <p>
+          Sääennuste, havainnot ja normaalit: Ilmatieteen laitos. Keli: Fintraffic / digitraffic.fi. Molemmat
+          avointa dataa (CC BY 4.0).
+        </p>
       </footer>
     </div>
   )

@@ -35,13 +35,21 @@ def db_engine() -> Iterator[Engine]:
     engine.dispose()
 
 
+TABLES = (
+    "price_slots",
+    "weather_forecasts",
+    "weather_daily",
+    "climate_normals",
+    "road_observations",
+    "road_forecasts",
+)
+
+
 @pytest.fixture
 def session_factory(db_engine: Engine) -> Iterator[sessionmaker[Session]]:
     yield sessionmaker(bind=db_engine, expire_on_commit=False)
     with db_engine.begin() as connection:
-        connection.execute(
-            text("TRUNCATE price_slots, weather_forecasts, weather_daily, climate_normals")
-        )
+        connection.execute(text("TRUNCATE " + ", ".join(TABLES)))
 
 
 CLOCK_START = datetime(2026, 12, 8, 22, 0, tzinfo=UTC)  # 2026-12-09 00:00 in Helsinki

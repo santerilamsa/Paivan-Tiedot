@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import type { HistoryDay, WeatherHistory } from '../api'
 import { anomalyPhrase, formatDay, formatDifference, formatMeasured } from '../format'
 import { useWidth } from '../useWidth'
+import { Key } from './Key'
 
 interface Props {
   history: WeatherHistory | undefined
@@ -23,8 +24,8 @@ function monthTitle(month: string): string {
 export function MonthWeather({ history, failed }: Props) {
   if (!history) {
     return failed ? (
-      <section aria-labelledby="month-title">
-        <h2 id="month-title">Kuukausi tähän asti</h2>
+      <section className="panel month" aria-labelledby="month-title">
+        <h2 id="month-title" className="panel-title">Kuukausi tähän asti</h2>
         <p className="notice">Säähistoriaa ei saatu haettua. Tarkista, että palvelin on käynnissä.</p>
       </section>
     ) : null
@@ -34,8 +35,8 @@ export function MonthWeather({ history, failed }: Props) {
   const tone = anomaly === null || Math.abs(anomaly) < 0.5 ? 'usual' : anomaly > 0 ? 'warmer' : 'colder'
 
   return (
-    <section className="month" aria-labelledby="month-title">
-      <h2 id="month-title">{monthTitle(history.month)} tähän asti</h2>
+    <section className="panel month" aria-labelledby="month-title">
+      <h2 id="month-title" className="panel-title">{monthTitle(history.month)} tähän asti</h2>
       {anomaly === null || mean === null || normal === null ? (
         <p className="notice">
           Vertailu alkaa, kun kuun ensimmäisen päivän keskilämpö on mitattu. Yleensä se on valmis
@@ -48,13 +49,13 @@ export function MonthWeather({ history, failed }: Props) {
             Keskilämpö {formatMeasured(mean)}, normaali näille päiville {formatMeasured(normal)}.
           </p>
           <p className="timeline-legend month-legend">
-            <span className="swatch tone-warmer" /> lämpimämpi <span className="swatch tone-colder" />{' '}
-            kylmempi kuin normaali
+            <Key swatch="tone-warmer">lämpimämpi</Key>
+            <Key swatch="tone-colder">kylmempi kuin normaali</Key>
           </p>
           <MonthPlot history={history} />
         </>
       )}
-      <p className="month-source">
+      <p className="panel-source">
         {history.station}, vertailukausi {history.normal_period}.
       </p>
     </section>
@@ -104,6 +105,10 @@ function Plot({ history, width }: { history: WeatherHistory; width: number }) {
         onPointerMove={onPointerMove}
         onPointerLeave={() => setHovered(null)}
       >
+        <defs>
+          <Fade id="day-warmer" />
+          <Fade id="day-colder" down />
+        </defs>
         {y.ticks(4).map((value) => (
           <g key={value} className={value === 0 ? 'normal-line' : 'grid'}>
             <line x1={MARGIN.left} x2={width - MARGIN.right} y1={y(value)} y2={y(value)} />
@@ -127,7 +132,8 @@ function Plot({ history, width }: { history: WeatherHistory; width: number }) {
               width={x.bandwidth()}
               y={top}
               height={Math.max(bottom - top, 1)}
-              rx={Math.min(2, x.bandwidth() / 4)}
+              rx={Math.min(3, x.bandwidth() / 4)}
+              style={{ '--i': n } as React.CSSProperties}
             />
           )
         })}
@@ -151,6 +157,17 @@ function Plot({ history, width }: { history: WeatherHistory; width: number }) {
         </div>
       )}
     </>
+  )
+}
+
+/** A bar that is brightest at its tip and fades towards the normal line. The colour comes
+from CSS, via the gradient's id, and a bar below the line fades upwards. */
+function Fade({ id, down = false }: { id: string; down?: boolean }) {
+  return (
+    <linearGradient id={id} className={id} x1="0" y1={down ? 1 : 0} x2="0" y2={down ? 0 : 1}>
+      <stop offset="0" className="fade-tip" />
+      <stop offset="1" className="fade-base" />
+    </linearGradient>
   )
 }
 

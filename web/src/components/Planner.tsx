@@ -39,7 +39,9 @@ export function Planner(props: Props) {
 
   return (
     <section className="planner" aria-labelledby={`${ids}-title`}>
-      <h2 id={`${ids}-title`}>Milloin laitan päälle?</h2>
+      <h2 id={`${ids}-title`} className="panel-title">
+        Milloin laitan päälle?
+      </h2>
 
       <div className="choices" role="group" aria-label="Mitä olet käynnistämässä">
         {ACTIVITIES.map((activity) => {

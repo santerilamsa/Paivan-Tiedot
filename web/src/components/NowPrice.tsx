@@ -13,8 +13,10 @@ export function NowPrice({ now, slots, cheapestHour, failed }: Props) {
   const current = slots?.find((s) => new Date(s.start) <= now && now < new Date(s.end))
 
   return (
-    <section className="now" aria-labelledby="now-title">
-      <h2 id="now-title">Sähkö nyt</h2>
+    <section className="panel now" aria-labelledby="now-title">
+      <h2 id="now-title" className="panel-title">
+        Sähkö nyt
+      </h2>
       {current ? (
         <>
           <p className={`now-price level-${current.level}`}>
