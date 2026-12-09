@@ -5,6 +5,7 @@ services:
       - "8000:8000"
     environment:
       HETKI_ENV: dev
+      HETKI_SCHEDULER_ENABLED: "true"
       HETKI_DATABASE_URL: postgresql+psycopg://hetki:hetki@db:5432/hetki
     depends_on:
       db:

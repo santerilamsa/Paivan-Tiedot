@@ -1,0 +1,38 @@
+import logging
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.triggers.cron import CronTrigger
+
+from app.config import Settings
+from app.db import get_session_factory
+from app.prices.ingest import ingest_prices
+from app.prices.provider import PriceFetchError, SpotHintaProvider, make_spot_hinta_client
+
+logger = logging.getLogger(__name__)
+
+
+def run_price_ingestion(settings: Settings) -> None:
+    with make_spot_hinta_client(settings.spot_hinta_base_url) as client:
+        try:
+            ingest_prices(get_session_factory(), SpotHintaProvider(client), settings.price_area)
+        except PriceFetchError:
+            logger.exception("Price ingestion failed; retrying on the next run")
+
+
+def build_scheduler(settings: Settings) -> BackgroundScheduler:
+    tz = ZoneInfo(settings.timezone)
+    scheduler = BackgroundScheduler(timezone=tz)
+    # Tomorrow's prices are published around 14:00 Finnish time; an hourly run
+    # picks them up soon after and fills any gaps left by failed runs.
+    scheduler.add_job(
+        run_price_ingestion,
+        CronTrigger(minute=7, timezone=tz),
+        args=[settings],
+        id="ingest_prices",
+        next_run_time=datetime.now(tz),
+        max_instances=1,
+        coalesce=True,
+    )
+    return scheduler
