@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import type { Activity, Choice, Recommendation } from '../api'
-import { ACTIVITIES, ACTIVITY_NAME, formatDuration } from '../activities'
+import { ACTIVITIES, ACTIVITY_NAME, deviceObject, formatDuration } from '../activities'
 import { formatCents, formatClock, formatEuros, formatPercent, relativeDay } from '../format'
 import type { Deadline } from '../time'
 
@@ -27,12 +27,14 @@ export function Planner(props: Props) {
   const { choice, onChoice, deadline, onDeadline, presetMinutes } = props
   const ids = useId()
   const [customText, setCustomText] = useState('90')
+  const [customName, setCustomName] = useState('')
   const customMinutes = parseMinutes(customText)
 
-  function pickCustom(text: string) {
+  function pickCustom(text: string, name: string) {
     setCustomText(text)
+    setCustomName(name)
     const minutes = parseMinutes(text)
-    if (minutes) onChoice({ kind: 'custom', minutes })
+    if (minutes) onChoice({ kind: 'custom', minutes, name })
   }
 
   return (
@@ -60,14 +62,24 @@ export function Planner(props: Props) {
           type="button"
           className="choice"
           aria-pressed={choice.kind === 'custom'}
-          onClick={() => pickCustom(customText)}
+          onClick={() => pickCustom(customText, customName)}
         >
-          Oma kesto
+          Muu laite
         </button>
       </div>
 
       {choice.kind === 'custom' && (
         <div className="custom">
+          <label htmlFor={`${ids}-name`}>Mikä laite?</label>
+          <input
+            id={`${ids}-name`}
+            type="text"
+            className="custom-name"
+            maxLength={30}
+            placeholder="esimerkiksi kuivausrumpu"
+            value={customName}
+            onChange={(e) => pickCustom(customText, e.target.value)}
+          />
           <label htmlFor={`${ids}-minutes`}>Kesto minuutteina</label>
           <input
             id={`${ids}-minutes`}
@@ -79,7 +91,7 @@ export function Planner(props: Props) {
             value={customText}
             aria-invalid={customMinutes === null}
             aria-describedby={`${ids}-minutes-help`}
-            onChange={(e) => pickCustom(e.target.value)}
+            onChange={(e) => pickCustom(e.target.value, customName)}
           />
           <p id={`${ids}-minutes-help`} className={customMinutes === null ? 'field-error' : 'field-help'}>
             Vartin tarkkuudella, esimerkiksi 45, 90 tai 150.
@@ -108,7 +120,7 @@ export function Planner(props: Props) {
   )
 }
 
-function Result({ now, result, failed }: Props) {
+function Result({ now, result, choice, failed }: Props) {
   if (failed) {
     return <p className="result notice">Suositusta ei saatu haettua. Yritä hetken päästä uudelleen.</p>
   }
@@ -127,12 +139,16 @@ function Result({ now, result, failed }: Props) {
   return (
     <div className="result" aria-live="polite">
       <p className="result-when">
-        Aloita {relativeDay(window.start, now)} klo&nbsp;{formatClock(window.start)}, valmis
-        klo&nbsp;{formatClock(window.end)}.
+        {start(deviceObject(result, choice))} {relativeDay(window.start, now)} klo&nbsp;
+        {formatClock(window.start)}, valmis klo&nbsp;{formatClock(window.end)}.
       </p>
       <p className="result-detail">{saving(window)}</p>
     </div>
   )
+}
+
+function start(device: string | null): string {
+  return device ? `Laita ${device} päälle` : 'Aloita'
 }
 
 function saving(window: NonNullable<Recommendation['window']>): string {

@@ -155,12 +155,29 @@ def test_all_recommendations_cover_every_activity(client: TestClient, session_fa
 
     body = client.get("/recommendations").json()
 
-    assert [r["activity"] for r in body] == ["laundry", "sauna", "ev-charging"]
+    assert [r["activity"] for r in body] == [
+        "laundry",
+        "dishwasher",
+        "oven",
+        "sauna",
+        "ev-charging",
+    ]
     assert all(r["window"] is not None for r in body)
 
 
+def test_dishwasher_and_oven_have_their_own_profiles(client: TestClient, session_factory) -> None:
+    store(session_factory, ["0.10"] * 8, DAY_START)
+
+    dishwasher = client.get("/recommendations/dishwasher").json()
+    oven = client.get("/recommendations/oven").json()
+
+    assert (dishwasher["duration_minutes"], dishwasher["power_kw"]) == (120, 0.5)
+    assert (oven["duration_minutes"], oven["power_kw"]) == (60, 1.5)
+    assert oven["window"]["estimated_cost_eur"] == 0.15
+
+
 def test_unknown_activity_is_rejected(client: TestClient) -> None:
-    assert client.get("/recommendations/dishwasher").status_code == 422
+    assert client.get("/recommendations/microwave").status_code == 422
 
 
 def test_custom_duration_with_window_end(

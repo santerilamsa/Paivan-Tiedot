@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Activity, Choice, Recommendation, UpcomingPrices } from './api'
 import { recommendationPath } from './api'
-import { recommendationName } from './activities'
+import { deviceLabel } from './activities'
 import { Header } from './components/Header'
 import { NowPrice } from './components/NowPrice'
 import { Planner } from './components/Planner'
@@ -33,7 +33,7 @@ export default function App() {
       ? {
           start: window.start,
           end: window.end,
-          label: `${recommendationName(result.data)} ${formatClock(window.start)}–${formatClock(window.end)}`,
+          label: `${deviceLabel(result.data, choice)} ${formatClock(window.start)}–${formatClock(window.end)}`,
         }
       : null
 

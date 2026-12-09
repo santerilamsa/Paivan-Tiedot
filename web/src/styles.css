@@ -101,10 +101,10 @@ h2 {
 }
 
 .now-value {
-  font-size: clamp(4.5rem, 15vw, 8.5rem);
+  font-size: clamp(3rem, 9vw, 4.25rem);
   font-weight: 600;
-  line-height: 0.85;
-  letter-spacing: -0.035em;
+  line-height: 1;
+  letter-spacing: -0.02em;
 }
 
 .now-unit {
@@ -188,6 +188,10 @@ h2 {
   font-weight: 700;
 }
 
+.custom label + input {
+  margin-bottom: 0.5rem;
+}
+
 .custom input {
   font: inherit;
   color: var(--kaamos);
@@ -196,6 +200,10 @@ h2 {
   border-radius: 0.5rem;
   padding: 0.45rem 0.75rem;
   width: 8rem;
+}
+
+.custom input.custom-name {
+  width: 100%;
 }
 
 .custom input[aria-invalid='true'] {

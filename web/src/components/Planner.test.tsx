@@ -33,7 +33,7 @@ function renderPlanner(overrides: Partial<ComponentProps<typeof Planner>> = {}) 
     onChoice: vi.fn(),
     deadline: 'none',
     onDeadline: vi.fn(),
-    presetMinutes: { laundry: 60, sauna: 120, 'ev-charging': 240 },
+    presetMinutes: { laundry: 60, dishwasher: 120, oven: 60, sauna: 120, 'ev-charging': 240 },
     result: sauna,
     failed: false,
     ...overrides,
@@ -46,7 +46,7 @@ describe('Planner', () => {
   it('tells when to start and how much it saves', () => {
     renderPlanner()
 
-    expect(screen.getByText(/Aloita huomenna klo\s02\.30, valmis\s+klo\s04\.30/)).toBeInTheDocument()
+    expect(screen.getByText(/Laita sauna päälle huomenna klo\s02\.30, valmis klo\s04\.30/)).toBeInTheDocument()
     expect(screen.getByText(/Säästät noin 0,18\s€ \(29 %\)/)).toBeInTheDocument()
   })
 
@@ -68,17 +68,36 @@ describe('Planner', () => {
   })
 
   it('only sends custom durations in whole quarters', async () => {
-    const props = renderPlanner({ choice: { kind: 'custom', minutes: 90 } })
+    const props = renderPlanner({ choice: { kind: 'custom', minutes: 90, name: '' } })
     const input = screen.getByLabelText('Kesto minuutteina')
 
     await userEvent.clear(input)
     await userEvent.type(input, '50')
     expect(input).toHaveAttribute('aria-invalid', 'true')
-    expect(props.onChoice).not.toHaveBeenCalledWith({ kind: 'custom', minutes: 50 })
+    expect(props.onChoice).not.toHaveBeenCalledWith(expect.objectContaining({ minutes: 50 }))
 
     await userEvent.clear(input)
     await userEvent.type(input, '45')
-    expect(props.onChoice).toHaveBeenLastCalledWith({ kind: 'custom', minutes: 45 })
+    expect(props.onChoice).toHaveBeenLastCalledWith({ kind: 'custom', minutes: 45, name: '' })
+  })
+
+  it("names the user's own device in the answer", async () => {
+    const custom = { ...sauna, activity: null, duration_minutes: 90 }
+    const props = renderPlanner({ choice: { kind: 'custom', minutes: 90, name: 'Kuivausrumpu' }, result: custom })
+
+    expect(screen.getByText(/Laita kuivausrumpu päälle huomenna/)).toBeInTheDocument()
+
+    await userEvent.type(screen.getByLabelText('Mikä laite?'), 'x')
+    expect(props.onChoice).toHaveBeenLastCalledWith({ kind: 'custom', minutes: 90, name: 'x' })
+  })
+
+  it('falls back to a plain start when the device has no name', () => {
+    renderPlanner({
+      choice: { kind: 'custom', minutes: 90, name: ' ' },
+      result: { ...sauna, activity: null, duration_minutes: 90 },
+    })
+
+    expect(screen.getByText(/^Aloita huomenna klo/)).toBeInTheDocument()
   })
 
   it('explains a missing window instead of showing nothing', () => {

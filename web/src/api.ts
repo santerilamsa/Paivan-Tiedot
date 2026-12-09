@@ -1,6 +1,6 @@
 export type PriceLevel = 'cheap' | 'normal' | 'expensive'
 
-export type Activity = 'laundry' | 'sauna' | 'ev-charging'
+export type Activity = 'laundry' | 'dishwasher' | 'oven' | 'sauna' | 'ev-charging'
 
 /** One 15-minute slot. Times are ISO strings with a Helsinki offset, prices EUR/kWh. */
 export interface PriceSlot {
@@ -65,7 +65,10 @@ function query(params: Record<string, string | number | undefined>): string {
   return text ? `?${text}` : ''
 }
 
-export type Choice = { kind: 'activity'; activity: Activity } | { kind: 'custom'; minutes: number }
+/** A preset, or the user's own device: `name` is only for display and is never sent. */
+export type Choice =
+  | { kind: 'activity'; activity: Activity }
+  | { kind: 'custom'; minutes: number; name: string }
 
 export function recommendationPath(choice: Choice, windowEnd?: string): string {
   if (choice.kind === 'activity') {
