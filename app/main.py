@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import prices, recommendations, road, weather
+from app.api import cycling, prices, recommendations, road, weather
 from app.config import Settings, get_settings
 from app.scheduler import build_scheduler
 
@@ -27,6 +27,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(recommendations.router)
     app.include_router(weather.router)
     app.include_router(road.router)
+    app.include_router(cycling.router)
 
     @app.get("/health", tags=["meta"])
     def health() -> dict[str, str]:

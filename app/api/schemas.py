@@ -4,6 +4,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, PlainSerializer
 
+from app.cycling.advice import Concern
 from app.prices.levels import PriceLevel
 from app.road.provider import Surface
 from app.road.slipperiness import Level, Reason
@@ -141,3 +142,25 @@ class RoadConditionsOut(BaseModel):
     findings: list[RoadFindingOut]
     observation: RoadObservationOut | None
     forecast: list[RoadForecastOut]
+
+
+class CyclingReasonOut(BaseModel):
+    concern: Concern
+    level: SlipperinessLevel
+
+
+class CyclingTripOut(BaseModel):
+    name: str
+    at: datetime
+    # Null when the weather forecast does not reach the trip.
+    level: SlipperinessLevel | None
+    reasons: list[CyclingReasonOut]
+    # False when neither the road forecast nor the station covers the trip.
+    road_known: bool
+    temperature_c: Measurement | None = None
+    wind_speed_ms: Measurement | None = None
+    precipitation_mm: Measurement | None = None
+
+
+class CyclingOut(BaseModel):
+    trips: list[CyclingTripOut]
