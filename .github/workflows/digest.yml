@@ -1,0 +1,55 @@
+name: Digest e-mail
+
+on:
+  # Scheduled runs only start from the default branch and may be late under load.
+  # They run a few minutes before the wanted time, away from the busy top of the hour.
+  schedule:
+    - cron: "40 6 * * *"
+      timezone: "Europe/Helsinki"
+    - cron: "53 15 * * *"
+      timezone: "Europe/Helsinki"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: hetki
+          POSTGRES_PASSWORD: hetki
+          POSTGRES_DB: hetki
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hetki -d hetki"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      HETKI_DATABASE_URL: postgresql+psycopg://hetki:hetki@localhost:5432/hetki
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install
+        run: pip install -e .
+
+      - name: Migrate
+        run: alembic upgrade head
+
+      - name: Send
+        env:
+          VARTTI_SMTP_USER: ${{ secrets.VARTTI_SMTP_USER }}
+          VARTTI_SMTP_PASSWORD: ${{ secrets.VARTTI_SMTP_PASSWORD }}
+          VARTTI_MAIL_TO: ${{ secrets.VARTTI_MAIL_TO }}
+        run: python -m app.report

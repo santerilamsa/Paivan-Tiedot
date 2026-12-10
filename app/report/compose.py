@@ -1,0 +1,125 @@
+"""The e-mail digest as plain Finnish text, built from the API's own JSON answers."""
+
+from datetime import date, datetime, timedelta
+
+# From this hour on the digest looks ahead: tomorrow's prices are out around 14.
+AFTERNOON = 14
+
+_WEEKDAYS = ["ma", "ti", "ke", "to", "pe", "la", "su"]
+_DEVICES = {
+    "laundry": "Pyykit",
+    "dishwasher": "Astianpesukone",
+    "oven": "Uuni",
+    "sauna": "Sauna",
+    "ev-charging": "Auton lataus",
+}
+_ROAD = {"normal": "normaali keli", "caution": "varo liukkautta", "slippery": "liukas keli"}
+_CYCLING = {"normal": "hyvä keli", "caution": "käy, mutta varo", "slippery": "ei kannata"}
+_CONCERNS = {"slippery": "liukkaus", "cold": "pakkanen", "wind": "tuuli", "rain": "sade"}
+_TRIPS = {"morning": "Menomatka", "evening": "Paluumatka"}
+
+
+def subject(now: datetime) -> str:
+    part = "iltapäivän" if now.hour >= AFTERNOON else "aamun"
+    return f"Vartti: {part} kooste {_day(now.date())}"
+
+
+def compose(
+    now: datetime,
+    recommendations: list[dict],
+    road: dict | None,
+    cycling: dict | None,
+    forecast: dict | None,
+) -> str:
+    """`now` is Oulu's local time. A None source is reported as missing, not left out."""
+    sections = [
+        _electricity(now, recommendations),
+        _road(road),
+        _cycling(now, cycling),
+        _weather(now, forecast),
+        "Hinnat sisältävät arvonlisäveron, mutta eivät siirtomaksua eivätkä marginaalia.\n"
+        "Lähteet: spot-hinta.fi, Ilmatieteen laitos ja Fintraffic / digitraffic.fi (CC BY 4.0).",
+    ]
+    return "\n\n".join(sections) + "\n"
+
+
+def _electricity(now: datetime, recommendations: list[dict]) -> str:
+    until = "huomisen loppuun" if now.hour >= AFTERNOON else "tänään"
+    lines = [f"SÄHKÖ, halvimmat ajat {until}"]
+    for item in recommendations:
+        name = _DEVICES[item["activity"]]
+        window = item["window"]
+        if window is None:
+            lines.append(f"{name}: hintoja ei ole tarpeeksi")
+            continue
+        start = datetime.fromisoformat(window["start"])
+        end = datetime.fromisoformat(window["end"])
+        cost = window["estimated_cost_eur"]
+        price = "" if cost is None else f", noin {_number(cost, 2)} €"
+        lines.append(f"{name}: {_when(start, now)}–{end:%H.%M}{price}")
+    if len(lines) == 1:
+        lines.append("Hintoja ei saatu haettua.")
+    return "\n".join(lines)
+
+
+def _road(road: dict | None) -> str:
+    if road is None:
+        return "KELI\nKelitietoja ei saatu haettua."
+    return f"KELI\nNyt ja lähitunteina: {_ROAD[road['level']]} (Vt 4)."
+
+
+def _cycling(now: datetime, cycling: dict | None) -> str:
+    if cycling is None:
+        return "PYÖRÄILY\nArviota ei saatu."
+    lines = ["PYÖRÄILY"]
+    for trip in cycling["trips"]:
+        at = datetime.fromisoformat(trip["at"])
+        if trip["level"] is None:
+            verdict = "ei ennustetta"
+        elif trip["level"] == "normal" and not trip["road_known"]:
+            verdict = "sää on hyvä, liukkaudesta ei vielä tietoa"
+        else:
+            verdict = _CYCLING[trip["level"]]
+            concerns = ", ".join(_CONCERNS[r["concern"]] for r in trip["reasons"])
+            if concerns:
+                verdict += f" ({concerns})"
+        lines.append(f"{_TRIPS[trip['name']]} {_when(at, now)}: {verdict}")
+    return "\n".join(lines)
+
+
+def _weather(now: datetime, forecast: dict | None) -> str:
+    day = now.date() + timedelta(days=1 if now.hour >= AFTERNOON else 0)
+    title = "SÄÄ huomenna" if now.hour >= AFTERNOON else "SÄÄ tänään"
+    hours = [
+        h
+        for h in (forecast or {}).get("hours", [])
+        if datetime.fromisoformat(h["time"]).date() == day
+    ]
+    temperatures = [h["temperature_c"] for h in hours if h["temperature_c"] is not None]
+    if not temperatures:
+        return f"{title}\nEnnustetta ei saatu."
+    text = f"Lämpötila {_number(min(temperatures), 0)}…{_number(max(temperatures), 0)} °C"
+    wind = [h["wind_speed_ms"] for h in hours if h["wind_speed_ms"] is not None]
+    if wind:
+        text += f", tuuli enintään {_number(max(wind), 0)} m/s"
+    rain = sum(h["precipitation_mm"] or 0 for h in hours)
+    return f"{title}\n{text}, sadetta {_number(rain, 1)} mm."
+
+
+def _number(value: float, decimals: int) -> str:
+    # Adding zero turns -0.0 into 0.0.
+    return f"{round(value, decimals) + 0.0:.{decimals}f}".replace(".", ",").replace("-", "−")
+
+
+def _day(day: date) -> str:
+    return f"{_WEEKDAYS[day.weekday()]} {day.day}.{day.month}."
+
+
+def _when(at: datetime, now: datetime) -> str:
+    if at.date() == now.date():
+        day = "tänään"
+    elif at.date() == now.date() + timedelta(days=1):
+        day = "huomenna"
+    else:
+        day = _day(at.date())
+    return f"{day} klo {at:%H.%M}"
