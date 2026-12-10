@@ -54,6 +54,18 @@ class WindowOut(BaseModel):
     savings_vs_now_eur: Price | None
 
 
+class ChosenRunOut(BaseModel):
+    """Running at a start time the user picked."""
+
+    start: datetime
+    end: datetime
+    average_price: Price
+    estimated_cost_eur: Price | None
+    # Compared with the cheapest window; negative when the pick falls outside its deadline
+    # and is cheaper still.
+    extra_vs_cheapest_eur: Price | None
+
+
 class Recommendation(BaseModel):
     activity: str | None
     duration_minutes: int
@@ -61,6 +73,8 @@ class Recommendation(BaseModel):
     power_kw: Price | None
     unit: str = "EUR/kWh"
     window: WindowOut | None
+    # Null without start_at, or when the prices do not cover the whole run.
+    chosen: ChosenRunOut | None = None
 
 
 class ForecastHourOut(BaseModel):

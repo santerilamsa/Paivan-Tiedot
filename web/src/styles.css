@@ -453,6 +453,56 @@ main {
   color: var(--huurre-soft);
 }
 
+.duration,
+.own-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.duration-label,
+.own-start label {
+  font-weight: 700;
+}
+
+.duration button,
+.own-start select {
+  font: inherit;
+  color: var(--huurre);
+  background: var(--yotaivas);
+  border: 1px solid rgb(160 190 255 / 0.25);
+  border-radius: 10px;
+}
+
+.duration button {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.duration button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.duration output {
+  min-width: 4.5rem;
+  text-align: center;
+}
+
+.own-start select {
+  padding: 0.45rem 0.75rem;
+}
+
+.own-start-cost {
+  flex-basis: 100%;
+  max-width: var(--measure);
+  color: var(--huurre-soft);
+}
+
 /* Charts, shared */
 
 .timeline {
@@ -505,6 +555,10 @@ main {
   background: var(--huurre);
   box-shadow: 0 0 6px var(--huurre);
 }
+.swatch-own {
+  height: 5px;
+  background: var(--huurre);
+}
 .swatch.tone-warmer {
   background: var(--suoja);
 }
@@ -530,7 +584,7 @@ main {
 }
 
 .month-plot {
-  min-height: 150px;
+  min-height: 180px;
 }
 
 .timeline-plot svg,
@@ -642,6 +696,10 @@ main {
 .temperature-tick {
   fill: var(--huurre-soft);
   font-size: 0.8125rem;
+}
+
+.own-range {
+  fill: var(--huurre);
 }
 
 .now-marker line {
@@ -761,6 +819,18 @@ main {
 
 .normal-line line {
   stroke: rgb(232 241 255 / 0.35);
+}
+
+.month-help {
+  margin-top: 0.5rem;
+  max-width: var(--measure);
+  color: var(--huurre-faint);
+  font-size: 0.875rem;
+}
+
+.day-temp {
+  fill: var(--huurre-soft);
+  font-size: 0.8125rem;
 }
 
 .day-pending {

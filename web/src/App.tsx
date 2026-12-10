@@ -21,6 +21,7 @@ import { type Deadline, deadlineEnd } from './time'
 import { useJson, useNow } from './useJson'
 
 const REFRESH_MS = 5 * 60_000
+const QUARTER_MS = 15 * 60_000
 
 export default function App() {
   const now = useNow()
@@ -32,8 +33,14 @@ export default function App() {
   const presets = useJson<Recommendation[]>('/recommendations', REFRESH_MS)
 
   const [choice, setChoice] = useState<Choice>({ kind: 'activity', activity: 'sauna' })
-  const [deadline, setDeadline] = useState<Deadline>('none')
-  const result = useJson<Recommendation>(recommendationPath(choice, deadlineEnd(deadline, now)), REFRESH_MS)
+  const [deadline, setDeadline] = useState<Deadline>('today')
+  const [startAt, setStartAt] = useState<string>()
+  // A picked quarter that has gone by is forgotten rather than sent to be refused.
+  const ownStart = startAt && new Date(startAt).getTime() + QUARTER_MS > now.getTime() ? startAt : undefined
+  const result = useJson<Recommendation>(
+    recommendationPath(choice, deadlineEnd(deadline, now), ownStart),
+    REFRESH_MS,
+  )
 
   // Drop the slot that ended since the last refresh, so "now" is always the first one.
   const slots = (prices.data?.slots ?? []).filter((s) => new Date(s.end) > now)
@@ -41,6 +48,12 @@ export default function App() {
     (presets.data ?? []).flatMap((r) => (r.activity ? [[r.activity, r.duration_minutes]] : [])),
   )
   const window = result.data?.window
+  const minutes = choice.kind === 'custom' ? choice.minutes : (choice.minutes ?? presetMinutes[choice.activity])
+  const lastEnd = slots.length ? new Date(slots[slots.length - 1].end).getTime() : 0
+  const startOptions = minutes
+    ? slots.filter((s) => new Date(s.start).getTime() + minutes * 60_000 <= lastEnd).map((s) => s.start)
+    : []
+  const chosen = ownStart ? (result.data?.chosen ?? null) : null
   const highlight =
     result.data && window
       ? {
@@ -73,8 +86,11 @@ export default function App() {
             presetMinutes={presetMinutes}
             result={result.data}
             failed={!!result.error && !result.data}
+            startAt={ownStart}
+            startOptions={startOptions}
+            onStartAt={setStartAt}
           />
-          <Timeline slots={slots} forecast={weather.data?.hours ?? []} now={now} highlight={highlight} />
+          <Timeline slots={slots} forecast={weather.data?.hours ?? []} now={now} highlight={highlight} own={chosen} />
         </div>
         <MonthWeather history={history.data} failed={!!history.error && !history.data} />
       </main>

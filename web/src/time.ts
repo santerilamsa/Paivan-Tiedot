@@ -30,7 +30,7 @@ export function addDays(date: string, days: number): string {
   return shifted.toISOString().slice(0, 10)
 }
 
-export type Deadline = 'none' | 'day' | 'morning'
+export type Deadline = 'today' | 'none' | 'day' | 'morning'
 
 /**
  * The `window_end` to send for a deadline choice. "Morning" is the next 07:00 in Oulu.
@@ -38,6 +38,8 @@ export type Deadline = 'none' | 'day' | 'morning'
  */
 export function deadlineEnd(deadline: Deadline, now: Date): string | undefined {
   switch (deadline) {
+    case 'today':
+      return `${addDays(localDate(now), 1)}T00:00:00`
     case 'none':
       return undefined
     case 'day': {
