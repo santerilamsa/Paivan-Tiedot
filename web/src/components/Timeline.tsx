@@ -20,12 +20,14 @@ interface Props {
   forecast: ForecastHour[]
   now: Date
   highlight: Highlight | null
+  /** The user's own start time, marked under the bars. */
+  own?: { start: string; end: string } | null
 }
 
 const HEIGHT = 260
 const MARGIN = { top: 56, right: 38, bottom: 34, left: 34 }
 
-export function Timeline({ slots, forecast, now, highlight }: Props) {
+export function Timeline({ slots, forecast, now, highlight, own }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const width = useWidth(box)
 
@@ -40,19 +42,20 @@ export function Timeline({ slots, forecast, now, highlight }: Props) {
         <Key swatch="level-expensive">kallis</Key>
         <Key swatch="swatch-night">pimeää</Key>
         {forecast.length > 0 && <Key swatch="swatch-line">lämpötila</Key>}
+        {own && <Key swatch="swatch-own">oma aika</Key>}
       </p>
       <div className="timeline-plot" ref={box}>
         {slots.length === 0 ? (
           <p className="notice">Kaavio näkyy, kun hinnat on haettu.</p>
         ) : (
-          width > 0 && <Plot slots={slots} forecast={forecast} now={now} highlight={highlight} width={width} />
+          width > 0 && <Plot slots={slots} forecast={forecast} now={now} highlight={highlight} own={own} width={width} />
         )}
       </div>
     </section>
   )
 }
 
-function Plot({ slots: visible, forecast, now, highlight, width }: Props & { width: number }) {
+function Plot({ slots: visible, forecast, now, highlight, own, width }: Props & { width: number }) {
   const [hovered, setHovered] = useState<PriceSlot | null>(null)
 
   const from = new Date(visible[0].start)
@@ -81,6 +84,8 @@ function Plot({ slots: visible, forecast, now, highlight, width }: Props & { wid
   const plotRight = width - MARGIN.right
   const hoveredHour = hovered ? hourAt(forecast, new Date(hovered.start)) : undefined
   const lit = highlight && clampRange(x, new Date(highlight.start), new Date(highlight.end), from, to)
+
+  const ownRange = own && clampRange(x, new Date(own.start), new Date(own.end), from, to)
 
   function onPointerMove(event: React.PointerEvent<SVGSVGElement>) {
     const rect = event.currentTarget.getBoundingClientRect()
@@ -150,6 +155,16 @@ function Plot({ slots: visible, forecast, now, highlight, width }: Props & { wid
               )
             })}
             <line className="baseline" x1={MARGIN.left} x2={plotRight} y1={y(0)} y2={y(0)} />
+            {ownRange && (
+              <rect
+                className="own-range"
+                x={ownRange.left}
+                width={ownRange.width}
+                y={HEIGHT - MARGIN.bottom + 1}
+                height={5}
+                rx={2}
+              />
+            )}
             {ticks.map((t) => (
               <g key={t.at.toISOString()} className={`tick${t.midnight ? ' midnight' : ''}`}>
                 <line x1={x(t.at)} x2={x(t.at)} y1={HEIGHT - MARGIN.bottom} y2={HEIGHT - MARGIN.bottom + 5} />

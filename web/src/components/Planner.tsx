@@ -5,12 +5,14 @@ import { formatCents, formatClock, formatEuros, formatPercent, relativeDay } fro
 import type { Deadline } from '../time'
 
 const DEADLINES: { value: Deadline; label: string }[] = [
+  { value: 'today', label: 'tänään' },
   { value: 'morning', label: 'huomisaamuna klo 7' },
   { value: 'day', label: 'vuorokauden sisällä' },
   { value: 'none', label: 'ei rajaa' },
 ]
 
 const MAX_MINUTES = 24 * 60
+const STEP = 15
 
 interface Props {
   now: Date
@@ -21,6 +23,11 @@ interface Props {
   presetMinutes: Partial<Record<Activity, number>>
   result: Recommendation | undefined
   failed: boolean
+  /** The user's own start time, as sent to the API; undefined until picked. */
+  startAt: string | undefined
+  /** Quarter-hour starts for which the whole run has published prices. */
+  startOptions: string[]
+  onStartAt: (startAt: string | undefined) => void
 }
 
 export function Planner(props: Props) {
@@ -101,6 +108,8 @@ export function Planner(props: Props) {
         </div>
       )}
 
+      {choice.kind === 'activity' && <Duration choice={choice} preset={presetMinutes[choice.activity]} onChoice={onChoice} />}
+
       <fieldset className="deadline">
         <legend>Valmis viimeistään</legend>
         {DEADLINES.map(({ value, label }) => (
@@ -118,11 +127,75 @@ export function Planner(props: Props) {
       </fieldset>
 
       <Result {...props} />
+      <OwnStart {...props} />
     </section>
   )
 }
 
-function Result({ now, result, choice, failed }: Props) {
+function Duration({
+  choice,
+  preset,
+  onChoice,
+}: {
+  choice: Extract<Choice, { kind: 'activity' }>
+  preset: number | undefined
+  onChoice: (choice: Choice) => void
+}) {
+  const minutes = choice.minutes ?? preset
+  if (minutes === undefined) return null
+  const set = (next: number) => onChoice({ ...choice, minutes: next })
+
+  return (
+    <div className="duration" role="group" aria-label="Kesto">
+      <span className="duration-label">Kesto</span>
+      <button type="button" aria-label="Lyhennä 15 minuuttia" disabled={minutes <= STEP} onClick={() => set(minutes - STEP)}>
+        −
+      </button>
+      <output>{formatDuration(minutes)}</output>
+      <button type="button" aria-label="Pidennä 15 minuuttia" disabled={minutes >= MAX_MINUTES} onClick={() => set(minutes + STEP)}>
+        +
+      </button>
+    </div>
+  )
+}
+
+function OwnStart({ now, result, startAt, startOptions, onStartAt }: Props) {
+  const id = useId()
+  const chosen = startAt ? result?.chosen : undefined
+
+  return (
+    <div className="own-start">
+      <label htmlFor={id}>Oma aloitusaika</label>
+      <select id={id} value={startAt ?? ''} onChange={(e) => onStartAt(e.target.value || undefined)}>
+        <option value="">Valitse aika</option>
+        {startOptions.map((start) => (
+          <option key={start} value={start}>
+            {relativeDay(start, now)} klo {formatClock(start)}
+          </option>
+        ))}
+      </select>
+      {chosen && (
+        <p className="own-start-cost" aria-live="polite">
+          {chosenCost(chosen)}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function chosenCost(run: NonNullable<Recommendation['chosen']>): string {
+  const span = `Klo ${formatClock(run.start)}–${formatClock(run.end)}`
+  const average = `keskihinta ${formatCents(run.average_price)} snt/kWh`
+  if (run.estimated_cost_eur === null) return `${span} ${average}.`
+  const cost = `${span} maksaa noin ${formatEuros(run.estimated_cost_eur)} (${average}).`
+  const extra = run.extra_vs_cheapest_eur
+  if (extra === null) return cost
+  if (extra === 0) return `${cost} Yhtä edullinen kuin halvin aika.`
+  const difference = formatEuros(Math.abs(extra))
+  return `${cost} Se on ${difference} ${extra > 0 ? 'kalliimpi' : 'halvempi'} kuin yllä ehdotettu aika.`
+}
+
+function Result({ now, result, choice, failed, deadline }: Props) {
   if (failed) {
     return <p className="result notice">Suositusta ei saatu haettua. Yritä hetken päästä uudelleen.</p>
   }
@@ -133,7 +206,9 @@ function Result({ now, result, choice, failed }: Props) {
   if (!window) {
     return (
       <p className="result notice">
-        Hintoja ei ole vielä tarpeeksi näin pitkälle jaksolle. Huomisen hinnat julkaistaan noin klo 14.
+        {deadline === 'today'
+          ? 'Näin pitkä jakso ei enää ehdi valmiiksi tänään. Valitse toinen takaraja.'
+          : 'Hintoja ei ole vielä tarpeeksi näin pitkälle jaksolle. Huomisen hinnat julkaistaan noin klo 14.'}
       </p>
     )
   }
@@ -144,7 +219,10 @@ function Result({ now, result, choice, failed }: Props) {
         {start(deviceObject(result, choice))} {relativeDay(window.start, now)} klo&nbsp;
         {formatClock(window.start)}, valmis klo&nbsp;{formatClock(window.end)}.
       </p>
-      <p className="result-detail">{saving(window)}</p>
+      <p className="result-detail">
+        {window.estimated_cost_eur !== null && `Maksaa noin ${formatEuros(window.estimated_cost_eur)}. `}
+        {saving(window)}
+      </p>
     </div>
   )
 }

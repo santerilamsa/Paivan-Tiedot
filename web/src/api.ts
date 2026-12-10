@@ -114,6 +114,14 @@ export interface PriceWindow {
   savings_vs_now_eur: number | null
 }
 
+export interface ChosenRun {
+  start: string
+  end: string
+  average_price: number
+  estimated_cost_eur: number | null
+  extra_vs_cheapest_eur: number | null
+}
+
 export interface Recommendation {
   activity: Activity | null
   duration_minutes: number
@@ -121,6 +129,7 @@ export interface Recommendation {
   power_kw: number | null
   unit: string
   window: PriceWindow | null
+  chosen: ChosenRun | null
 }
 
 export class ApiError extends Error {
@@ -151,12 +160,13 @@ function query(params: Record<string, string | number | undefined>): string {
 
 /** A preset, or the user's own device: `name` is only for display and is never sent. */
 export type Choice =
-  | { kind: 'activity'; activity: Activity }
+  | { kind: 'activity'; activity: Activity; minutes?: number }
   | { kind: 'custom'; minutes: number; name: string }
 
-export function recommendationPath(choice: Choice, windowEnd?: string): string {
+export function recommendationPath(choice: Choice, windowEnd?: string, startAt?: string): string {
+  const shared = { window_end: windowEnd, start_at: startAt }
   if (choice.kind === 'activity') {
-    return `/recommendations/${choice.activity}${query({ window_end: windowEnd })}`
+    return `/recommendations/${choice.activity}${query({ duration_minutes: choice.minutes, ...shared })}`
   }
-  return `/recommendations/window${query({ duration_minutes: choice.minutes, window_end: windowEnd })}`
+  return `/recommendations/window${query({ duration_minutes: choice.minutes, ...shared })}`
 }

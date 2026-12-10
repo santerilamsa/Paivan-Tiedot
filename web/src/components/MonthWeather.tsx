@@ -1,7 +1,7 @@
 import { scaleBand, scaleLinear } from 'd3-scale'
 import { useRef, useState } from 'react'
 import type { HistoryDay, WeatherHistory } from '../api'
-import { anomalyPhrase, formatDay, formatDifference, formatMeasured } from '../format'
+import { anomalyPhrase, formatDay, formatDifference, formatMeasured, formatTemperature } from '../format'
 import { useWidth } from '../useWidth'
 import { Key } from './Key'
 
@@ -10,7 +10,9 @@ interface Props {
   failed: boolean
 }
 
-const HEIGHT = 150
+const HEIGHT = 180
+/** Narrower day columns than this cannot hold a temperature; the tooltip still has it. */
+const LABEL_STEP = 28
 const MARGIN = { top: 10, right: 6, bottom: 26, left: 62 }
 
 const monthName = new Intl.DateTimeFormat('fi-FI', { month: 'long', timeZone: 'UTC' })
@@ -52,6 +54,10 @@ export function MonthWeather({ history, failed }: Props) {
             <Key swatch="tone-warmer">lämpimämpi</Key>
             <Key swatch="tone-colder">kylmempi kuin normaali</Key>
           </p>
+          <p className="month-help">
+            Punainen ei tarkoita plussaa: pylväs näyttää, paljonko päivä erosi normaalista. Luku pylvään
+            päässä on päivän keskilämpö.
+          </p>
           <MonthPlot history={history} />
         </>
       )}
@@ -82,7 +88,7 @@ function Plot({ history, width }: { history: WeatherHistory; width: number }) {
     .range([MARGIN.left, width - MARGIN.right])
     .paddingInner(0.25)
   // Symmetric, so warmer and colder read alike; at least ±4° so a mild month stays flat.
-  const extent = Math.max(4, ...history.days.map((d) => Math.abs(d.anomaly_c))) * 1.1
+  const extent = Math.max(4, ...history.days.map((d) => Math.abs(d.anomaly_c))) * 1.4
   const y = scaleLinear()
     .domain([-extent, extent])
     .range([HEIGHT - MARGIN.bottom, MARGIN.top])
@@ -137,6 +143,18 @@ function Plot({ history, width }: { history: WeatherHistory; width: number }) {
             />
           )
         })}
+        {x.step() >= LABEL_STEP &&
+          history.days.map((d) => (
+            <text
+              key={d.date}
+              className="day-temp"
+              x={center(dayNumber(d.date))}
+              y={y(d.anomaly_c) + (d.anomaly_c >= 0 ? -5 : 14)}
+              textAnchor="middle"
+            >
+              {formatTemperature(d.mean_c).replace(' °C', '°')}
+            </text>
+          ))}
         {numbers
           .filter((n) => n === 1 || n % 5 === 0)
           .map((n) => (

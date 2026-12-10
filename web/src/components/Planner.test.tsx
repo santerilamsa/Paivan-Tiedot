@@ -12,6 +12,7 @@ const sauna: Recommendation = {
   window_end: null,
   power_kw: 6,
   unit: 'EUR/kWh',
+  chosen: null,
   window: {
     start: '2026-12-10T02:30:00+02:00',
     end: '2026-12-10T04:30:00+02:00',
@@ -36,6 +37,9 @@ function renderPlanner(overrides: Partial<ComponentProps<typeof Planner>> = {}) 
     presetMinutes: { laundry: 60, dishwasher: 120, oven: 60, sauna: 120, 'ev-charging': 240 },
     result: sauna,
     failed: false,
+    startAt: undefined,
+    startOptions: [],
+    onStartAt: vi.fn(),
     ...overrides,
   }
   render(<Planner {...props} />)
@@ -104,5 +108,29 @@ describe('Planner', () => {
     renderPlanner({ result: { ...sauna, window: null } })
 
     expect(screen.getByText(/Huomisen hinnat julkaistaan noin klo 14/)).toBeInTheDocument()
+  })
+
+  it('lets the user change how long the preset runs', async () => {
+    const props = renderPlanner()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Pidennä 15 minuuttia' }))
+
+    expect(props.onChoice).toHaveBeenCalledWith({ kind: 'activity', activity: 'sauna', minutes: 135 })
+  })
+
+  it('prices the start time the user picked', async () => {
+    const start = '2026-12-09T20:00:00+02:00'
+    const chosen = {
+      start,
+      end: '2026-12-09T22:00:00+02:00',
+      average_price: 0.05,
+      estimated_cost_eur: 0.6,
+      extra_vs_cheapest_eur: 0.15,
+    }
+    const props = renderPlanner({ startAt: start, startOptions: [start], result: { ...sauna, chosen } })
+
+    expect(screen.getByText(/maksaa noin 0,60\s€.*0,15\s€ kalliimpi/)).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('Oma aloitusaika'), '')
+    expect(props.onStartAt).toHaveBeenCalledWith(undefined)
   })
 })

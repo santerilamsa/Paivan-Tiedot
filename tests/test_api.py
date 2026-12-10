@@ -239,3 +239,41 @@ def test_start_now_baseline_is_null_without_current_price(
 )
 def test_invalid_window_parameters_are_rejected(client: TestClient, params: dict) -> None:
     assert client.get("/recommendations/window", params=params).status_code == 422
+
+
+def test_preset_duration_can_be_changed(client: TestClient, session_factory) -> None:
+    store(session_factory, ["0.1"] * 16, DAY_START)
+
+    body = client.get("/recommendations/laundry", params={"duration_minutes": 90}).json()
+
+    assert body["duration_minutes"] == 90
+    assert body["window"]["end"] == "2026-12-09T01:30:00+02:00"
+    assert body["window"]["estimated_cost_eur"] == 0.15
+
+
+def test_chosen_start_is_priced_against_the_cheapest(client: TestClient, session_factory) -> None:
+    store(session_factory, ["0.30"] * 4 + ["0.10"] * 4, DAY_START)
+
+    body = client.get("/recommendations/laundry", params={"start_at": "2026-12-09T00:00:00"}).json()
+
+    assert body["chosen"] == {
+        "start": "2026-12-09T00:00:00+02:00",
+        "end": "2026-12-09T01:00:00+02:00",
+        "average_price": 0.3,
+        "estimated_cost_eur": 0.3,
+        "extra_vs_cheapest_eur": 0.2,
+    }
+
+
+def test_chosen_start_beyond_the_prices_is_empty(client: TestClient, session_factory) -> None:
+    store(session_factory, ["0.1"] * 4, DAY_START)
+
+    body = client.get("/recommendations/laundry", params={"start_at": "2026-12-09T00:30:00"}).json()
+
+    assert body["chosen"] is None
+
+
+def test_chosen_start_in_the_past_is_rejected(client: TestClient) -> None:
+    params = {"start_at": "2026-12-08T22:00:00"}
+
+    assert client.get("/recommendations/laundry", params=params).status_code == 422
