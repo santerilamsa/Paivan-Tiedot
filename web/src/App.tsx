@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type {
   Activity,
   Choice,
+  Cycling,
   Recommendation,
   RoadConditions,
   UpcomingPrices,
@@ -10,6 +11,7 @@ import type {
 } from './api'
 import { recommendationPath } from './api'
 import { deviceLabel } from './activities'
+import { CyclingNow } from './components/CyclingNow'
 import { Header } from './components/Header'
 import { MonthWeather } from './components/MonthWeather'
 import { NowPrice } from './components/NowPrice'
@@ -34,6 +36,11 @@ export default function App() {
 
   const [choice, setChoice] = useState<Choice>({ kind: 'activity', activity: 'sauna' })
   const [deadline, setDeadline] = useState<Deadline>('today')
+  const [tripTimes, setTripTimes] = useState({ morning: '08:00', evening: '16:00' })
+  const cycling = useJson<Cycling>(
+    `/cycling?morning=${tripTimes.morning}&evening=${tripTimes.evening}`,
+    REFRESH_MS,
+  )
   const [startAt, setStartAt] = useState<string>()
   // A picked quarter that has gone by is forgotten rather than sent to be refused.
   const ownStart = startAt && new Date(startAt).getTime() + QUARTER_MS > now.getTime() ? startAt : undefined
@@ -76,6 +83,13 @@ export default function App() {
           />
           <RoadNow conditions={road.data} failed={!!road.error && !road.data} />
         </div>
+        <CyclingNow
+          now={now}
+          cycling={cycling.data}
+          failed={!!cycling.error && !cycling.data}
+          times={tripTimes}
+          onTimes={setTripTimes}
+        />
         <div className="panel plan">
           <Planner
             now={now}

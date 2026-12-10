@@ -887,3 +887,51 @@ main {
     transition: none;
   }
 }
+
+/* Cycling */
+
+.trips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1.5rem;
+}
+
+.trip label {
+  font-weight: 700;
+  margin-right: 0.75rem;
+}
+
+.trip input {
+  font: inherit;
+  color: var(--huurre);
+  background: var(--yotaivas);
+  border: 1px solid rgb(160 190 255 / 0.25);
+  border-radius: 10px;
+  padding: 0.35rem 0.6rem;
+}
+
+.trip-verdict {
+  margin-top: 0.75rem;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: clamp(1.5rem, 4vw, 2.125rem);
+  line-height: 1.15;
+}
+
+.trip-verdict.level-normal {
+  color: var(--revontuli);
+}
+.trip-verdict.level-caution {
+  color: var(--lyhty);
+}
+.trip-verdict.level-slippery {
+  color: var(--kiuas-2);
+}
+
+.trip-why {
+  margin-top: 0.35rem;
+}
+
+.trip-reading {
+  color: var(--huurre-soft);
+}
