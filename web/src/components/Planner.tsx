@@ -33,8 +33,8 @@ interface Props {
 export function Planner(props: Props) {
   const { choice, onChoice, deadline, onDeadline, presetMinutes } = props
   const ids = useId()
-  const [customText, setCustomText] = useState('90')
-  const [customName, setCustomName] = useState('')
+  const [customText, setCustomText] = useState(choice.kind === 'custom' ? String(choice.minutes) : '90')
+  const [customName, setCustomName] = useState(choice.kind === 'custom' ? choice.name : '')
   const customMinutes = parseMinutes(customText)
 
   function pickCustom(text: string, name: string) {

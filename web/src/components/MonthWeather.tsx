@@ -55,8 +55,7 @@ export function MonthWeather({ history, failed }: Props) {
             <Key swatch="tone-colder">kylmempi kuin normaali</Key>
           </p>
           <p className="month-help">
-            Punainen ei tarkoita plussaa: pylväs näyttää, paljonko päivä erosi normaalista. Luku pylvään
-            päässä on päivän keskilämpö.
+            Punainen ei tarkoita plussaa: pylväs näyttää, paljonko päivä erosi normaalista.
           </p>
           <MonthPlot history={history} />
         </>
@@ -163,6 +162,7 @@ function Plot({ history, width }: { history: WeatherHistory; width: number }) {
             </text>
           ))}
       </svg>
+      {x.step() >= LABEL_STEP && <p className="month-help">Luku pylvään päässä on päivän keskilämpö.</p>}
       {hovered && (
         <div
           className="tip"

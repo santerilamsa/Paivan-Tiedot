@@ -19,8 +19,10 @@ import { Planner } from './components/Planner'
 import { RoadNow } from './components/RoadNow'
 import { Timeline } from './components/Timeline'
 import { formatClock } from './format'
+import { isChoice, isDeadline, isTripTimes } from './settings'
 import { type Deadline, deadlineEnd } from './time'
 import { useJson, useNow } from './useJson'
+import { useStored } from './useStored'
 
 const REFRESH_MS = 5 * 60_000
 const QUARTER_MS = 15 * 60_000
@@ -34,9 +36,9 @@ export default function App() {
   const road = useJson<RoadConditions>('/road/conditions', 2 * 60_000)
   const presets = useJson<Recommendation[]>('/recommendations', REFRESH_MS)
 
-  const [choice, setChoice] = useState<Choice>({ kind: 'activity', activity: 'sauna' })
-  const [deadline, setDeadline] = useState<Deadline>('today')
-  const [tripTimes, setTripTimes] = useState({ morning: '08:00', evening: '16:00' })
+  const [choice, setChoice] = useStored<Choice>('vartti.choice', { kind: 'activity', activity: 'sauna' }, isChoice)
+  const [deadline, setDeadline] = useStored<Deadline>('vartti.deadline', 'today', isDeadline)
+  const [tripTimes, setTripTimes] = useStored('vartti.trips', { morning: '08:00', evening: '16:00' }, isTripTimes)
   const cycling = useJson<Cycling>(
     `/cycling?morning=${tripTimes.morning}&evening=${tripTimes.evening}`,
     REFRESH_MS,

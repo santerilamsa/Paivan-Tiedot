@@ -274,11 +274,16 @@ main {
   margin-top: 1.25rem;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  /* On a narrow screen the later hours scroll sideways inside the panel. */
+  grid-auto-columns: minmax(2.6rem, 1fr);
   gap: 0.5rem;
+  overflow-x: auto;
+  /* Room for the bars' glow, which the scroll box would otherwise clip. */
+  padding-block: 0.25rem;
 }
 
 .road-cell {
+  position: relative;
   display: grid;
   gap: 0.35rem;
   justify-items: start;

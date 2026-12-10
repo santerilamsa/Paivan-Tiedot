@@ -92,7 +92,7 @@ describe('Planner', () => {
     expect(screen.getByText(/Laita kuivausrumpu päälle huomenna/)).toBeInTheDocument()
 
     await userEvent.type(screen.getByLabelText('Mikä laite?'), 'x')
-    expect(props.onChoice).toHaveBeenLastCalledWith({ kind: 'custom', minutes: 90, name: 'x' })
+    expect(props.onChoice).toHaveBeenLastCalledWith({ kind: 'custom', minutes: 90, name: 'Kuivausrumpux' })
   })
 
   it('falls back to a plain start when the device has no name', () => {
