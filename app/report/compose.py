@@ -2,6 +2,8 @@
 
 from datetime import date, datetime, timedelta
 
+from app.travel.advice import Mode
+
 # From this hour on the digest looks ahead: tomorrow's prices are out around 14.
 AFTERNOON = 14
 NEWS_DAYS = 4
@@ -15,9 +17,10 @@ _DEVICES = {
     "ev-charging": "Auton lataus",
 }
 _ROAD = {"normal": "normaali keli", "caution": "varo liukkautta", "slippery": "liukas keli"}
-_CYCLING = {"normal": "hyvä keli", "caution": "käy, mutta varo", "slippery": "ei kannata"}
+_VERDICTS = {"normal": "hyvä keli", "caution": "käy, mutta varo", "slippery": "ei kannata"}
 _CONCERNS = {"slippery": "liukkaus", "cold": "pakkanen", "wind": "tuuli", "rain": "sade"}
 _TRIPS = {"morning": "Menomatka", "evening": "Paluumatka"}
+_MODES = {Mode.DRIVING: "Auto", Mode.CYCLING: "Pyörä", Mode.WALKING: "Kävely"}
 
 
 def subject(now: datetime) -> str:
@@ -29,7 +32,7 @@ def compose(
     now: datetime,
     recommendations: list[dict],
     road: dict | None,
-    cycling: dict | None,
+    travel: dict[Mode, dict | None],
     forecast: dict | None,
     news: dict | None = None,
 ) -> str:
@@ -37,7 +40,7 @@ def compose(
     sections = [
         _electricity(now, recommendations),
         _road(road),
-        _cycling(now, cycling),
+        _travel(now, travel),
         _weather(now, forecast),
         # News is read in the morning only.
         *([_news(news)] if now.hour < AFTERNOON else []),
@@ -72,23 +75,33 @@ def _road(road: dict | None) -> str:
     return f"KELI\nNyt ja lähitunteina: {_ROAD[road['level']]} (Vt 4)."
 
 
-def _cycling(now: datetime, cycling: dict | None) -> str:
-    if cycling is None:
-        return "PYÖRÄILY\nArviota ei saatu."
-    lines = ["PYÖRÄILY"]
-    for trip in cycling["trips"]:
-        at = datetime.fromisoformat(trip["at"])
-        if trip["level"] is None:
-            verdict = "ei ennustetta"
-        elif trip["level"] == "normal" and not trip["road_known"]:
-            verdict = "sää on hyvä, liukkaudesta ei vielä tietoa"
-        else:
-            verdict = _CYCLING[trip["level"]]
-            concerns = ", ".join(_CONCERNS[r["concern"]] for r in trip["reasons"])
-            if concerns:
-                verdict += f" ({concerns})"
-        lines.append(f"{_TRIPS[trip['name']]} {_when(at, now)}: {verdict}")
+def _travel(now: datetime, travel: dict[Mode, dict | None]) -> str:
+    """Grouped by trip, so the ways of getting there can be compared at a glance."""
+    answers = {
+        mode: {trip["name"]: trip for trip in answer["trips"]}
+        for mode, answer in travel.items()
+        if answer is not None
+    }
+    if not answers:
+        return "MATKAT\nArvioita ei saatu."
+    lines = ["MATKAT"]
+    for name, title in _TRIPS.items():
+        at = datetime.fromisoformat(next(iter(answers.values()))[name]["at"])
+        lines.append(f"{title} {_when(at, now)}")
+        for mode, label in _MODES.items():
+            verdict = _verdict(answers[mode][name]) if mode in answers else "arviota ei saatu"
+            lines.append(f"  {label}: {verdict}")
     return "\n".join(lines)
+
+
+def _verdict(trip: dict) -> str:
+    if trip["level"] is None:
+        return "ei ennustetta"
+    if trip["level"] == "normal" and not trip["road_known"]:
+        return "sää on hyvä, liukkaudesta ei vielä tietoa"
+    concerns = ", ".join(_CONCERNS[r["concern"]] for r in trip["reasons"])
+    verdict = _VERDICTS[trip["level"]]
+    return f"{verdict} ({concerns})" if concerns else verdict
 
 
 def _weather(now: datetime, forecast: dict | None) -> str:
