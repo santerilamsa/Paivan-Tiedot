@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta
 
 # From this hour on the digest looks ahead: tomorrow's prices are out around 14.
 AFTERNOON = 14
+NEWS_DAYS = 4
 
 _WEEKDAYS = ["ma", "ti", "ke", "to", "pe", "la", "su"]
 _DEVICES = {
@@ -30,6 +31,7 @@ def compose(
     road: dict | None,
     cycling: dict | None,
     forecast: dict | None,
+    news: dict | None = None,
 ) -> str:
     """`now` is Oulu's local time. A None source is reported as missing, not left out."""
     sections = [
@@ -37,6 +39,8 @@ def compose(
         _road(road),
         _cycling(now, cycling),
         _weather(now, forecast),
+        # News is read in the morning only.
+        *([_news(news)] if now.hour < AFTERNOON else []),
         "Hinnat sisältävät arvonlisäveron, mutta eivät siirtomaksua eivätkä marginaalia.\n"
         "Lähteet: spot-hinta.fi, Ilmatieteen laitos ja Fintraffic / digitraffic.fi (CC BY 4.0).",
     ]
@@ -104,6 +108,26 @@ def _weather(now: datetime, forecast: dict | None) -> str:
         text += f", tuuli enintään {_number(max(wind), 0)} m/s"
     rain = sum(h["precipitation_mm"] or 0 for h in hours)
     return f"{title}\n{text}, sadetta {_number(rain, 1)} mm."
+
+
+def _news(news: dict | None) -> str:
+    title = f"TEKOÄLYUUTISET (viim. {NEWS_DAYS} pv)"
+    if news is None:
+        return f"{title}\nUutisia ei saatu haettua."
+    lines = [title]
+    for number, item in enumerate(news["items"], 1):
+        day = date.fromisoformat(item["date"])
+        meta = f"{item['source']}, {day.day}.{day.month}."
+        if item["points"]:
+            meta += f", {item['points']} pistettä"
+            if item["source"] != "Hacker News":
+                meta += " Hacker Newsissä"
+        lines.append(f"{number}. {item['title']}\n   {meta}\n   {item['url']}")
+    if not news["items"]:
+        lines.append("Uusia uutisia ei löytynyt.")
+    if news["failed_sources"]:
+        lines.append(f"Ei saatu haettua: {', '.join(news['failed_sources'])}.")
+    return "\n".join(lines)
 
 
 def _number(value: float, decimals: int) -> str:

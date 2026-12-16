@@ -1,3 +1,4 @@
+import datetime as dt
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated
@@ -164,3 +165,18 @@ class CyclingTripOut(BaseModel):
 
 class CyclingOut(BaseModel):
     trips: list[CyclingTripOut]
+
+
+class NewsItemOut(BaseModel):
+    title: str
+    source: str
+    url: str
+    date: dt.date
+    # Hacker News points; zero for news that has not been discussed there.
+    points: int
+
+
+class NewsOut(BaseModel):
+    days: int
+    items: list[NewsItemOut]
+    failed_sources: list[str]

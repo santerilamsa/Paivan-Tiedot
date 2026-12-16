@@ -27,6 +27,13 @@ class Settings(BaseSettings):
     road_section: str = "00004_401_000_0"
     road_section_name: str = "Vt 4 Oulu–Haukipudas"
 
+    openai_feed_url: str = "https://openai.com/news/rss.xml"
+    deepmind_feed_url: str = "https://deepmind.google/blog/rss.xml"
+    google_ai_feed_url: str = "https://blog.google/technology/ai/rss/"
+    hugging_face_feed_url: str = "https://huggingface.co/blog/feed.xml"
+    mistral_feed_url: str = "https://mistral.ai/news/rss"
+    hacker_news_base_url: str = "https://hn.algolia.com"
+
 
 @lru_cache
 def get_settings() -> Settings:

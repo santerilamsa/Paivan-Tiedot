@@ -43,3 +43,38 @@ def test_missing_sources_are_said_out_loud() -> None:
     assert "Hintoja ei saatu haettua." in text
     assert "Kelitietoja ei saatu haettua." in text
     assert "Ennustetta ei saatu." in text
+
+
+NEWS = {
+    "items": [
+        {
+            "title": "Model X",
+            "source": "OpenAI",
+            "url": "https://example.com/x",
+            "date": "2026-12-09",
+            "points": 312,
+        }
+    ],
+    "failed_sources": ["Mistral AI"],
+}
+
+
+def test_morning_digest_lists_the_news() -> None:
+    now = datetime(2026, 12, 10, 6, 40, tzinfo=TZ)
+
+    text = compose(now, [], None, None, None, NEWS)
+
+    assert (
+        "TEKOÄLYUUTISET (viim. 4 pv)\n"
+        "1. Model X\n"
+        "   OpenAI, 9.12., 312 pistettä Hacker Newsissä\n"
+        "   https://example.com/x\n"
+        "Ei saatu haettua: Mistral AI."
+    ) in text
+    assert "Uutisia ei saatu haettua." in compose(now, [], None, None, None, None)
+
+
+def test_afternoon_digest_leaves_the_news_out() -> None:
+    now = datetime(2026, 12, 10, 16, 0, tzinfo=TZ)
+
+    assert "TEKOÄLYUUTISET" not in compose(now, [], None, None, None, NEWS)
