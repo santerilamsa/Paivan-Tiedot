@@ -1,19 +1,20 @@
 import { formatClock, formatDay } from '../format'
+import { useTheme } from '../useTheme'
 
 export function Header({ now }: { now: Date }) {
+  const [theme, toggleTheme] = useTheme()
+
   return (
     <header className="header">
-      <h1 className="wordmark">
-        <span className="wordmark-glyph" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-        Päivän Tiedot
-      </h1>
-      <p className="header-meta">
-        Oulu, <time dateTime={now.toISOString()}>{formatDay(now)} klo {formatClock(now)}</time>
-      </p>
+      <h1 className="wordmark">Päivän Tiedot</h1>
+      <div className="header-side">
+        <p className="header-meta">
+          Oulu, <time dateTime={now.toISOString()}>{formatDay(now)} klo {formatClock(now)}</time>
+        </p>
+        <button type="button" className="theme-toggle" onClick={toggleTheme}>
+          {theme === 'dark' ? 'Vaalea teema' : 'Tumma teema'}
+        </button>
+      </div>
     </header>
   )
 }

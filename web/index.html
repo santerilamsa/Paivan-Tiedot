@@ -5,10 +5,19 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Pörssisähkön halvimmat hetket Oulussa vartin tarkkuudella." />
-    <meta name="theme-color" content="#0B1530" />
+    <meta name="theme-color" content="#f2f5f7" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <title>Päivän Tiedot</title>
+    <script>
+      // Before the first paint, so a dark page does not flash white. Same rule as useTheme.ts.
+      let picked
+      try {
+        picked = JSON.parse(localStorage.getItem('vartti.theme'))
+      } catch {}
+      document.documentElement.dataset.theme =
+        picked ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    </script>
   </head>
   <body>
     <div id="root"></div>
