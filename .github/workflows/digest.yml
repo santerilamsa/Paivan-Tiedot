@@ -1,13 +1,8 @@
 name: Digest e-mail
 
 on:
-  # Scheduled runs only start from the default branch and may be late under load.
-  # The morning run is a little early, away from the busy top of the hour.
-  schedule:
-    - cron: "40 6 * * *"
-      timezone: "Europe/Helsinki"
-    - cron: "0 16 * * *"
-      timezone: "Europe/Helsinki"
+  # Started twice a day by an external scheduler through the workflow dispatch API;
+  # GitHub's own schedule was hours late.
   workflow_dispatch:
 
 permissions:
