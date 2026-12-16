@@ -182,6 +182,70 @@ def test_order_is_points_then_mentions_then_freshness() -> None:
     assert [i.title for i in rank(articles, SINCE, 2)] == expected[:2]
 
 
+def community(count: int) -> list[Article]:
+    return [
+        article(f"Story {n}", f"https://hn.example/{n}", HACKER_NEWS, points=600 - n)
+        for n in range(count)
+    ]
+
+
+def announcements(source: str, count: int, days_old: float = 1) -> list[Article]:
+    return [
+        article(f"{source} {n}", f"https://{n}.example/{source}", source, days_old + n / 100)
+        for n in range(count)
+    ]
+
+
+def sources(items: list) -> list[str]:
+    return [i.source for i in items]
+
+
+def test_publishers_get_two_places_of_five_from_different_sources() -> None:
+    articles = community(10) + announcements("OpenAI", 4) + announcements("Mistral AI", 1, 2)
+
+    items = rank(articles, SINCE, 5)
+
+    assert [i.title for i in items] == ["Story 0", "Story 1", "Story 2", "OpenAI 0", "Mistral AI 0"]
+    assert rank(reversed(articles), SINCE, 5) == items
+
+
+def test_the_two_google_feeds_take_one_turn_together() -> None:
+    articles = (
+        community(10)
+        + announcements("Google AI", 1)
+        + announcements("Google DeepMind", 1)
+        + announcements("Mistral AI", 1, days_old=2)
+    )
+
+    items = rank(articles, SINCE, 5)
+
+    assert sources(items)[3:] == ["Google AI", "Mistral AI"]
+
+
+def test_one_publisher_takes_both_places_when_it_is_the_only_one() -> None:
+    items = rank(community(10) + announcements("OpenAI", 4), SINCE, 5)
+
+    assert sources(items) == [HACKER_NEWS] * 3 + ["OpenAI"] * 2
+
+
+@pytest.mark.parametrize(("stories", "posts"), [(10, 0), (10, 1), (0, 8), (1, 8), (2, 1)])
+def test_a_short_side_leaves_its_places_to_the_other(stories: int, posts: int) -> None:
+    items = rank(community(stories) + announcements("OpenAI", posts), SINCE, 5)
+
+    assert len(items) == min(5, stories + posts)
+    assert sources(items).count("OpenAI") == min(posts, max(2, 5 - stories))
+
+
+def test_an_announcement_discussed_on_hacker_news_is_listed_once() -> None:
+    articles = community(10) + announcements("OpenAI", 1)
+    articles.append(article("Look at this", "https://0.example/OpenAI", HACKER_NEWS, points=900))
+
+    items = rank(articles, SINCE, 5)
+
+    assert [i.url for i in items].count("https://0.example/OpenAI") == 1
+    assert (items[0].title, items[0].source, items[0].points) == ("OpenAI 0", "OpenAI", 900)
+
+
 class StubCollector:
     def __init__(self) -> None:
         self.articles = [
