@@ -15,6 +15,8 @@ pyöräillä. Sama tieto tulee kahdesti päivässä sähköpostiin.
 - **Keli**: liukkaus nyt ja lähitunteina tiesääaseman mittausten ja tiesääennusteen perusteella.
 - **Pyöräilyarvio** meno- ja paluumatkalle liukkauden, pakkasen, tuulen ja sateen mukaan.
 - **Kuukauden lämpötilat** verrattuna vuosien 1991–2020 normaaliin.
+- **Tekoälyuutiset** aamun koosteessa: viiden kiinnostavimman otsikko ja linkki viimeisiltä
+  neljältä päivältä. Rajapinnassa `GET /news`.
 - **Sähköpostikooste** GitHub Actionsin ajastamana, ilman omaa palvelinta.
 
 ## Teknologiat
@@ -86,6 +88,7 @@ repositorion salaisuudet `VARTTI_SMTP_USER`, `VARTTI_SMTP_PASSWORD` ja `VARTTI_M
 | Pörssisähkön hinta | [spot-hinta.fi](https://spot-hinta.fi) |
 | Sääennuste, havainnot ja ilmastonormaalit | [Ilmatieteen laitoksen avoin data](https://www.ilmatieteenlaitos.fi/avoin-data), CC BY 4.0 |
 | Tiesää ja kelin ennuste | [Fintraffic / digitraffic.fi](https://www.digitraffic.fi), CC BY 4.0 |
+| Tekoälyuutisten otsikot ja linkit | [OpenAI](https://openai.com/news), [Google DeepMind](https://deepmind.google/blog/), [Google AI](https://blog.google/technology/ai/), [Hugging Face](https://huggingface.co/blog) ja [Mistral AI](https://mistral.ai/news) (RSS) sekä [Hacker Newsin hakurajapinta](https://hn.algolia.com/api) |
 
 Hinnat sisältävät arvonlisäveron, mutta eivät siirtomaksua eivätkä sähköyhtiön marginaalia.
 Euromäärät ovat arvioita laitteen tyypillisen tehon mukaan. Liukkausarvio koskee ajorataa;

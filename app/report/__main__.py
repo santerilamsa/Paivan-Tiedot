@@ -4,6 +4,7 @@ Needs an empty or existing database with migrations applied; no running server.
 """
 
 import argparse
+import logging
 import sys
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -13,8 +14,10 @@ from fastapi.testclient import TestClient
 from app import scheduler
 from app.config import get_settings
 from app.main import create_app
-from app.report.compose import AFTERNOON, compose, subject
+from app.report.compose import AFTERNOON, NEWS_DAYS, compose, subject
 from app.report.mail import MailSettings, send
+
+log = logging.getLogger(__name__)
 
 
 def main() -> None:
@@ -31,7 +34,7 @@ def main() -> None:
 
     client = TestClient(create_app(settings))
 
-    def get(path: str, **params: str):
+    def get(path: str, **params: str | int):
         response = client.get(path, params=params)
         return response.json() if response.status_code == 200 else None
 
@@ -40,6 +43,13 @@ def main() -> None:
     if now.hour < AFTERNOON:
         until["window_end"] = f"{now.date() + timedelta(days=1)}T00:00:00"
     recommendations = get("/recommendations", **until) or []
+    news = None
+    if now.hour < AFTERNOON:
+        # The news is an extra: whatever goes wrong with it, the digest is still sent.
+        try:
+            news = get("/news", days=NEWS_DAYS, limit=5)
+        except Exception:
+            log.exception("Fetching the news failed")
     title = subject(now)
     body = compose(
         now,
@@ -47,6 +57,7 @@ def main() -> None:
         get("/road/conditions"),
         get("/cycling"),
         get("/weather/forecast"),
+        news,
     )
 
     if mail is None:
