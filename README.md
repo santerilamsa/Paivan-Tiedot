@@ -1,6 +1,6 @@
 # Päivän Tiedot
 
-Oululaisen arjen kojelauta. Sama tieto tulee kahdesti päivässä sähköpostiin.
+Sama tieto tulee kahdesti päivässä sähköpostiin.
 
 ## Mitä sovellus tekee
 
@@ -9,8 +9,6 @@ Oululaisen arjen kojelauta. Sama tieto tulee kahdesti päivässä sähköpostiin
 - **Matka-arvio** autolla, pyörällä ja kävellen meno- ja paluumatkalle.
 - **Kuukauden lämpötilat** verrattuna vuosien 1991–2020 normaaliin.
 - **Tekoälyuutiset** aamun sähköpostikoosteessa.
-
-Tiedot tulevat spot-hinta.fi-palvelusta, Ilmatieteen laitokselta ja Fintrafficilta (digitraffic.fi).
 
 ## Teknologiat
 
