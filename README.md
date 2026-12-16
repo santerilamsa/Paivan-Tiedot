@@ -16,7 +16,8 @@ pyöräillä. Sama tieto tulee kahdesti päivässä sähköpostiin.
 - **Pyöräilyarvio** meno- ja paluumatkalle liukkauden, pakkasen, tuulen ja sateen mukaan.
 - **Kuukauden lämpötilat** verrattuna vuosien 1991–2020 normaaliin.
 - **Tekoälyuutiset** aamun koosteessa: viiden kiinnostavimman otsikko ja linkki viimeisiltä
-  neljältä päivältä. Rajapinnassa `GET /news`.
+  neljältä päivältä. Viidestä paikasta kaksi on varattu toimijoiden omille tiedotteille.
+  Rajapinnassa `GET /news`.
 - **Sähköpostikooste** GitHub Actionsin ajastamana, ilman omaa palvelinta.
 
 ## Teknologiat
