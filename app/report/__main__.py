@@ -16,6 +16,7 @@ from app.config import get_settings
 from app.main import create_app
 from app.report.compose import AFTERNOON, NEWS_DAYS, compose, subject
 from app.report.mail import MailSettings, send
+from app.travel.advice import Mode
 
 log = logging.getLogger(__name__)
 
@@ -55,7 +56,7 @@ def main() -> None:
         now,
         recommendations,
         get("/road/conditions"),
-        get("/cycling"),
+        {mode: get(f"/{mode}") for mode in Mode},
         get("/weather/forecast"),
         news,
     )
