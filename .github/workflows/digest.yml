@@ -2,11 +2,11 @@ name: Digest e-mail
 
 on:
   # Scheduled runs only start from the default branch and may be late under load.
-  # They run a few minutes before the wanted time, away from the busy top of the hour.
+  # The morning run is a little early, away from the busy top of the hour.
   schedule:
     - cron: "40 6 * * *"
       timezone: "Europe/Helsinki"
-    - cron: "53 15 * * *"
+    - cron: "0 16 * * *"
       timezone: "Europe/Helsinki"
   workflow_dispatch:
 
