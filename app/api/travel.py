@@ -6,14 +6,14 @@ from fastapi import APIRouter, Query
 from sqlalchemy.orm import Session
 
 from app.api.deps import NowDep, SessionDep, SettingsDep, TimezoneDep
-from app.api.schemas import CyclingOut, CyclingReasonOut, CyclingTripOut
+from app.api.schemas import TripOut, TripReasonOut, TripsOut
 from app.config import Settings
-from app.cycling.advice import advise
 from app.road.repository import get_road_forecast, latest_observation
 from app.road.slipperiness import STALE_AFTER, Level, forecast_level, observation_findings
+from app.travel.advice import Mode, advise
 from app.weather.repository import get_forecast
 
-router = APIRouter(prefix="/cycling", tags=["cycling"])
+router = APIRouter(tags=["travel"])
 
 # A trip this close is also judged by what the road station measures now.
 _SOON = timedelta(hours=1)
@@ -21,22 +21,37 @@ _SOON = timedelta(hours=1)
 _ROAD_REACH = timedelta(hours=2)
 
 
-@router.get("", response_model=CyclingOut)
-def cycling(
-    session: SessionDep,
-    settings: SettingsDep,
-    tz: TimezoneDep,
-    now: NowDep,
-    morning: Annotated[time, Query(description="Local time of the way there.")] = time(8),
-    evening: Annotated[time, Query(description="Local time of the way back.")] = time(16),
-) -> CyclingOut:
-    """Whether to cycle at the next occurrence of each of the two times."""
-    return CyclingOut(
-        trips=[
-            _trip(session, settings, tz, now, name, _next(clock, now, tz))
-            for name, clock in (("morning", morning), ("evening", evening))
-        ]
+_Morning = Annotated[time, Query(description="Local time of the way there.")]
+_Evening = Annotated[time, Query(description="Local time of the way back.")]
+
+
+def _add_route(mode: Mode, verb: str) -> None:
+    def trips(
+        session: SessionDep,
+        settings: SettingsDep,
+        tz: TimezoneDep,
+        now: NowDep,
+        morning: _Morning = time(8),
+        evening: _Evening = time(16),
+    ) -> TripsOut:
+        return TripsOut(
+            trips=[
+                _trip(session, settings, tz, now, mode, name, _next(clock, now, tz))
+                for name, clock in (("morning", morning), ("evening", evening))
+            ]
+        )
+
+    router.add_api_route(
+        f"/{mode}",
+        trips,
+        name=mode,
+        description=f"Whether to {verb} at the next occurrence of each of the two times.",
     )
+
+
+_add_route(Mode.CYCLING, "cycle")
+_add_route(Mode.DRIVING, "drive")
+_add_route(Mode.WALKING, "walk")
 
 
 def _next(clock: time, now: datetime, tz: ZoneInfo) -> datetime:
@@ -52,24 +67,25 @@ def _trip(
     settings: Settings,
     tz: ZoneInfo,
     now: datetime,
+    mode: Mode,
     name: str,
     at: datetime,
-) -> CyclingTripOut:
+) -> TripOut:
     hour = timedelta(hours=1)
     hours = get_forecast(
         session, settings.weather_place, at - hour + timedelta(seconds=1), at + timedelta(seconds=1)
     )
     if not hours:
-        return CyclingTripOut(name=name, at=at, level=None, reasons=[], road_known=False)
+        return TripOut(name=name, at=at, level=None, reasons=[], road_known=False)
 
     weather = hours[-1]
     road = _road_level(session, settings, now, at)
-    advice = advise(weather, road)
-    return CyclingTripOut(
+    advice = advise(mode, weather, road)
+    return TripOut(
         name=name,
         at=at,
         level=advice.level,
-        reasons=[CyclingReasonOut(concern=r.concern, level=r.level) for r in advice.reasons],
+        reasons=[TripReasonOut(concern=r.concern, level=r.level) for r in advice.reasons],
         road_known=road is not None,
         temperature_c=weather.temperature_c,
         wind_speed_ms=weather.wind_speed_ms,

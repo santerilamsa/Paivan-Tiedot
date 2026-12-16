@@ -893,21 +893,43 @@ main {
   }
 }
 
-/* Cycling */
+/* Travel: the ways to go as rows, the two trips as columns. */
 
-.trips {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: 1.5rem;
+.travel-grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: left;
 }
 
-.trip label {
-  font-weight: 700;
+.travel-grid thead td {
+  width: 9rem;
+}
+
+.travel-grid th,
+.travel-grid td {
+  padding: 0.85rem 0.75rem 0.85rem 0;
+  vertical-align: top;
+  text-align: left;
+}
+
+.travel-grid tbody tr {
+  border-top: 1px solid var(--reuna);
+}
+
+.travel-grid tbody th {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 1.25rem;
+}
+
+.travel-grid label {
   margin-right: 0.75rem;
 }
 
-.trip input {
+.travel-grid input {
   font: inherit;
+  font-weight: 400;
   color: var(--huurre);
   background: var(--yotaivas);
   border: 1px solid rgb(160 190 255 / 0.25);
@@ -915,28 +937,73 @@ main {
   padding: 0.35rem 0.6rem;
 }
 
-.trip-verdict {
-  margin-top: 0.75rem;
-  font-family: var(--display);
-  font-weight: 600;
-  font-size: clamp(1.5rem, 4vw, 2.125rem);
-  line-height: 1.15;
+.travel-reading {
+  display: block;
+  margin-top: 0.35rem;
+  font-weight: 400;
+  font-size: 0.9375rem;
+  color: var(--huurre-soft);
 }
 
-.trip-verdict.level-normal {
+.travel-verdict {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+.travel-verdict .road-dot {
+  width: 0.65rem;
+  height: 0.65rem;
+}
+
+.travel-verdict.level-normal {
   color: var(--revontuli);
 }
-.trip-verdict.level-caution {
+.travel-verdict.level-caution {
   color: var(--lyhty);
 }
-.trip-verdict.level-slippery {
+.travel-verdict.level-slippery {
   color: var(--kiuas-2);
 }
 
-.trip-why {
-  margin-top: 0.35rem;
+.travel-why {
+  color: var(--huurre-soft);
 }
 
-.trip-reading {
-  color: var(--huurre-soft);
+/* Narrow: the way to go takes its own line, the two trips share the one below. */
+@media (max-width: 40rem) {
+  .travel-grid,
+  .travel-grid thead,
+  .travel-grid tbody {
+    display: block;
+  }
+
+  .travel-grid tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 0.75rem;
+  }
+
+  .travel-grid thead td {
+    display: none;
+  }
+
+  .travel-grid th,
+  .travel-grid td {
+    padding: 0.5rem 0;
+  }
+
+  .travel-grid tbody th {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+  }
+
+  .travel-grid label {
+    display: block;
+    margin-bottom: 0.25rem;
+  }
 }

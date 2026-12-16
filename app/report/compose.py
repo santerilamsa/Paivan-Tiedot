@@ -22,7 +22,7 @@ _TRIPS = {"morning": "Menomatka", "evening": "Paluumatka"}
 
 def subject(now: datetime) -> str:
     part = "iltapäivän" if now.hour >= AFTERNOON else "aamun"
-    return f"Vartti: {part} kooste {_day(now.date())}"
+    return f"Päivän Tiedot: {part} kooste {_day(now.date())}"
 
 
 def compose(

@@ -9,7 +9,7 @@ export function Header({ now }: { now: Date }) {
           <i />
           <i />
         </span>
-        Vartti
+        Päivän Tiedot
       </h1>
       <p className="header-meta">
         Oulu, <time dateTime={now.toISOString()}>{formatDay(now)} klo {formatClock(now)}</time>

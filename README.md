@@ -1,11 +1,11 @@
-# Vartti
+# Päivän Tiedot
 
 [![CI](https://github.com/santerilamsa/Vartti/actions/workflows/ci.yml/badge.svg)](https://github.com/santerilamsa/Vartti/actions/workflows/ci.yml)
 
-Oululaisen arjen kojelauta: milloin sähkö on halvinta, onko tiellä liukasta ja kannattaako
-pyöräillä. Sama tieto tulee kahdesti päivässä sähköpostiin.
+Oululaisen arjen kojelauta: milloin sähkö on halvinta, onko tiellä liukasta ja millä kannattaa
+lähteä. Sama tieto tulee kahdesti päivässä sähköpostiin.
 
-![Vartin kojelauta: sähkön hinta, keli ja pyöräilyarvio](docs/screenshot.jpg)
+![Päivän Tiedot -kojelauta: sähkön hinta, keli ja pyöräilyarvio](docs/screenshot.jpg)
 
 ## Mitä sovellus tekee
 
@@ -13,7 +13,9 @@ pyöräillä. Sama tieto tulee kahdesti päivässä sähköpostiin.
   saunalle, auton lataukselle tai omalle laitteelle. Kestoa voi säätää, ja oman aloitusajan
   hintaa voi verrata halvimpaan.
 - **Keli**: liukkaus nyt ja lähitunteina tiesääaseman mittausten ja tiesääennusteen perusteella.
-- **Pyöräilyarvio** meno- ja paluumatkalle liukkauden, pakkasen, tuulen ja sateen mukaan.
+- **Matka-arvio** autolla, pyörällä ja kävellen meno- ja paluumatkalle liukkauden, pakkasen,
+  tuulen ja sateen mukaan. Kullakin kulkutavalla on omat rajansa. Rajapinnassa `GET /driving`,
+  `GET /cycling` ja `GET /walking`.
 - **Kuukauden lämpötilat** verrattuna vuosien 1991–2020 normaaliin.
 - **Tekoälyuutiset** aamun koosteessa: viiden kiinnostavimman otsikko ja linkki viimeisiltä
   neljältä päivältä. Viidestä paikasta kaksi on varattu toimijoiden omille tiedotteille.

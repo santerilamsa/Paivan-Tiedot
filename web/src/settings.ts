@@ -1,6 +1,6 @@
 import { ACTIVITIES } from './activities'
 import type { Choice } from './api'
-import type { TripTimes } from './components/CyclingNow'
+import type { TripTimes } from './components/TravelNow'
 import type { Deadline } from './time'
 
 function isDuration(value: unknown): value is number {
