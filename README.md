@@ -1,4 +1,4 @@
-# Vartti
+# Päivän Tiedot
 
 [![CI](https://github.com/santerilamsa/Vartti/actions/workflows/ci.yml/badge.svg)](https://github.com/santerilamsa/Vartti/actions/workflows/ci.yml)
 
