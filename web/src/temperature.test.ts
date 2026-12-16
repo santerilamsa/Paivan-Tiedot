@@ -7,6 +7,8 @@ const hour = (time: string, temperature_c: number | null): ForecastHour => ({
   temperature_c,
   wind_speed_ms: 3,
   precipitation_mm: 0,
+  feels_like_c: null,
+  precipitation_type: null,
 })
 
 const forecast = [

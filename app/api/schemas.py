@@ -9,6 +9,8 @@ from app.prices.levels import PriceLevel
 from app.road.provider import Surface
 from app.road.slipperiness import Level, Reason
 from app.travel.advice import Concern
+from app.weather.clothing import Extra, Outfit
+from app.weather.provider import PrecipitationType
 
 SLIPPERINESS_NAMES = {Level.NORMAL: "normal", Level.CAUTION: "caution", Level.SLIPPERY: "slippery"}
 # The level as a word on the wire: "normal", "caution" or "slippery".
@@ -84,6 +86,19 @@ class ForecastHourOut(BaseModel):
     temperature_c: Measurement | None
     wind_speed_ms: Measurement | None
     precipitation_mm: Measurement | None
+    feels_like_c: Measurement | None
+    precipitation_type: PrecipitationType | None
+
+
+class ClothingOut(BaseModel):
+    """What to wear outdoors during the daytime hours of `date`."""
+
+    date: date
+    # Null, with the other figures, when the forecast does not reach the day.
+    outfit: Outfit | None
+    extras: list[Extra]
+    feels_like_min_c: Measurement | None
+    feels_like_max_c: Measurement | None
 
 
 class HistoryDayOut(BaseModel):
@@ -161,6 +176,7 @@ class TripOut(BaseModel):
     temperature_c: Measurement | None = None
     wind_speed_ms: Measurement | None = None
     precipitation_mm: Measurement | None = None
+    precipitation_type: PrecipitationType | None = None
 
 
 class TripsOut(BaseModel):

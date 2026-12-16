@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import type { ForecastHour, PriceSlot } from '../api'
 import { formatCents, formatClock, formatDay, formatTemperature, LEVEL_LABEL } from '../format'
 import { nightsBetween } from '../night'
+import { amountPhrase, isWet } from '../precipitation'
 import { hourAt, temperatureRuns } from '../temperature'
 import { localHourMinute } from '../time'
 import { useWidth } from '../useWidth'
@@ -226,6 +227,7 @@ function Plot({ slots: visible, forecast, now, highlight, own, width }: Props & 
             </span>{' '}
             {formatCents(hovered.price_with_tax)} snt/kWh, {LEVEL_LABEL[hovered.level]}
             {hoveredHour?.temperature_c != null && `, ${formatTemperature(hoveredHour.temperature_c)}`}
+            {isWet(hoveredHour) && `, ${amountPhrase(hoveredHour.precipitation_type, hoveredHour.precipitation_mm)}`}
           </div>
         )}
     </>

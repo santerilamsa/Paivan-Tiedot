@@ -5,7 +5,7 @@ import httpx
 import pytest
 
 from app.weather.fmi import FmiFetchError
-from app.weather.provider import FmiForecastProvider, parse_forecast
+from app.weather.provider import FmiForecastProvider, PrecipitationType, parse_forecast
 
 
 def element(time: str, name: str, value: str) -> str:
@@ -56,6 +56,34 @@ def test_groups_parameters_into_hours() -> None:
 
 def test_nan_becomes_missing_value() -> None:
     assert parse_forecast(SAMPLE)[1].wind_speed_ms is None
+
+
+@pytest.mark.parametrize(
+    ("form", "potential", "expected"),
+    [
+        ("1.0", "3.0", PrecipitationType.RAIN),
+        ("2.0", "2.0", PrecipitationType.SLEET),
+        ("3.0", "3.0", PrecipitationType.SNOW),
+        ("5.0", "5.0", PrecipitationType.FREEZING),
+        ("NaN", "3.0", PrecipitationType.SNOW),
+        ("NaN", "NaN", None),
+        ("6.0", "6.0", None),
+    ],
+)
+def test_reads_what_is_falling(
+    form: str, potential: str, expected: PrecipitationType | None
+) -> None:
+    hour = "2026-12-09T18:00:00Z"
+    document = collection(
+        element(hour, "PrecipitationForm", form),
+        element(hour, "PotentialPrecipitationForm", potential),
+        element(hour, "FeelsLike", "-9.2"),
+    )
+
+    (point,) = parse_forecast(document)
+
+    assert point.precipitation_type == expected
+    assert point.feels_like_c == Decimal("-9.2")
 
 
 def test_hours_are_sorted_even_if_fmi_is_not() -> None:
@@ -112,7 +140,10 @@ def test_requests_hourly_point_forecast_for_place() -> None:
     assert seen[0].url.path == "/wfs"
     assert params["storedquery_id"] == "fmi::forecast::edited::weather::scandinavia::point::simple"
     assert params["place"] == "Oulu"
-    assert params["parameters"] == "Temperature,WindSpeedMS,Precipitation1h"
+    assert params["parameters"] == (
+        "Temperature,FeelsLike,WindSpeedMS,Precipitation1h,"
+        "PrecipitationForm,PotentialPrecipitationForm"
+    )
     assert params["timestep"] == "60"
 
 

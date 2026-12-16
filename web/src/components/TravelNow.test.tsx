@@ -14,6 +14,7 @@ const morning: Trip = {
   temperature_c: -12,
   wind_speed_ms: 2,
   precipitation_mm: 0,
+  precipitation_type: 'snow',
 }
 const evening: Trip = { ...morning, name: 'evening', at: '2026-12-09T16:00:00+02:00', road_known: false }
 
@@ -43,6 +44,15 @@ describe('TravelNow', () => {
     expect(within(bike).getByText('Huono')).toBeInTheDocument()
     expect(within(bike).getByText('On liukasta ja on kylmä')).toBeInTheDocument()
     expect(within(bike).getByText('Ei vielä ennustetta')).toBeInTheDocument()
+  })
+
+  it('names what is falling', () => {
+    const rainy: Trips = { trips: [{ ...morning, level: 'caution', reasons: [{ concern: 'rain', level: 'caution' }] }] }
+    render(
+      <TravelNow now={now} travel={{ ...travel, cycling: rainy }} failed={false} times={times} onTimes={vi.fn()} />,
+    )
+
+    expect(screen.getByText('Sataa vähän lunta')).toBeInTheDocument()
   })
 
   it('tells the weather and the missing road forecast once per trip', () => {

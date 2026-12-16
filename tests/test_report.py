@@ -24,6 +24,7 @@ def test_afternoon_digest_looks_ahead_to_tomorrow() -> None:
                 "temperature_c": -7.4,
                 "wind_speed_ms": 4.2,
                 "precipitation_mm": 0.3,
+                "precipitation_type": "snow",
             }
         ]
     }
@@ -33,7 +34,7 @@ def test_afternoon_digest_looks_ahead_to_tomorrow() -> None:
     assert subject(now) == "Päivän Tiedot: iltapäivän kooste to 10.12."
     assert "Pyykit: huomenna klo 02.00–03.00, noin 0,05 €" in text
     assert "varo liukkautta" in text
-    assert "SÄÄ huomenna\nLämpötila −7…−7 °C, tuuli enintään 4 m/s, sadetta 0,3 mm." in text
+    assert "SÄÄ huomenna\nLämpötila −7…−7 °C, tuuli enintään 4 m/s, lumisadetta 0,3 mm." in text
 
 
 def test_missing_sources_are_said_out_loud() -> None:
@@ -134,4 +135,81 @@ def test_one_missing_travel_mode_leaves_the_others() -> None:
         "  Auto: arviota ei saatu\n"
         "  Pyörä: sää on hyvä, liukkaudesta ei vielä tietoa\n"
         "  Kävely: ei ennustetta\n"
+    ) in text
+
+
+def _day_of(*kinds: tuple[str, float]) -> dict:
+    return {
+        "hours": [
+            {
+                "time": f"2026-12-10T{8 + i:02}:00:00+02:00",
+                "temperature_c": 0.4,
+                "wind_speed_ms": 4,
+                "precipitation_mm": amount,
+                "precipitation_type": kind,
+            }
+            for i, (kind, amount) in enumerate(kinds)
+        ]
+    }
+
+
+def test_each_kind_of_precipitation_is_summed_apart() -> None:
+    now = datetime(2026, 12, 10, 6, 40, tzinfo=TZ)
+    forecast = _day_of(("sleet", 0.4), ("snow", 0.5), ("snow", 0.7), ("rain", 0.0))
+
+    text = compose(now, [], None, {}, forecast)
+
+    assert "tuuli enintään 4 m/s, räntää 0,4 mm, lumisadetta 1,2 mm." in text
+    assert "m/s, poutaa." in compose(now, [], None, {}, _day_of(("snow", 0.0)))
+
+
+def test_clothing_advice_follows_the_weather() -> None:
+    now = datetime(2026, 12, 10, 6, 40, tzinfo=TZ)
+    clothing = {
+        "outfit": "winter",
+        "extras": ["windproof", "waterproof_shoes"],
+        "feels_like_min_c": -6.2,
+        "feels_like_max_c": -1.0,
+    }
+
+    text = compose(now, [], None, {}, _day_of(("snow", 1.0)), clothing=clothing)
+
+    assert (
+        "Pukeutuminen klo 07–21 (tuntuu kuin −6…−1 °C): talvitakki, pipo ja hanskat.\n"
+        "Lisäksi: tuulenpitävä päällimmäinen kerros, vedenpitävät kengät."
+    ) in text
+    assert "Pukeutumissuositusta ei saatu." in compose(now, [], None, {}, _day_of(("snow", 1.0)))
+
+
+def test_travel_names_what_is_falling() -> None:
+    now = datetime(2026, 12, 10, 6, 40, tzinfo=TZ)
+    trips = _trips("caution", "rain")
+    for trip in trips["trips"]:
+        trip["precipitation_type"] = "snow"
+
+    text = compose(now, [], None, {Mode.CYCLING: trips}, None)
+
+    assert "Pyörä: käy, mutta varo (lumisade)" in text
+
+
+def test_the_daytime_is_listed_hour_by_hour() -> None:
+    now = datetime(2026, 12, 10, 6, 40, tzinfo=TZ)
+    forecast = {
+        "hours": [
+            {
+                "time": f"2026-12-10T{hour:02}:00:00+02:00",
+                "temperature_c": -1,
+                "feels_like_c": felt,
+                "wind_speed_ms": 4,
+                "precipitation_mm": amount,
+                "precipitation_type": "snow",
+            }
+            for hour, felt, amount in ((6, -9, 0), (7, -5.4, 0), (8, None, 0.3), (21, -9, 0))
+        ]
+    }
+
+    text = compose(now, [], None, {}, forecast)
+
+    assert (
+        "Tunneittain (tuntuu kuin):\n  klo 07  −5 °C\n  klo 08  −1 °C  lumisadetta 0,3 mm\n\n"
     ) in text

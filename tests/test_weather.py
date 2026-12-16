@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.weather.climate import DailyObservation
 from app.weather.ingest import ingest_climate, ingest_forecast
-from app.weather.provider import ForecastPoint
+from app.weather.provider import ForecastPoint, PrecipitationType
 from tests.conftest import CLOCK_START
 
 HOUR = timedelta(hours=1)
@@ -65,6 +65,24 @@ def test_missing_values_stay_null(
     ingest_forecast(session_factory, FakeProvider(forecast([None])), "Oulu")
 
     assert client.get("/weather/forecast").json()["hours"][0]["temperature_c"] is None
+
+
+def test_precipitation_type_and_feels_like_are_stored(
+    client: TestClient, session_factory: sessionmaker[Session]
+) -> None:
+    point = ForecastPoint(
+        time=CLOCK_START,
+        temperature_c=Decimal("-1"),
+        wind_speed_ms=None,
+        precipitation_mm=Decimal("0.4"),
+        feels_like_c=Decimal("-6.55"),
+        precipitation_type=PrecipitationType.SNOW,
+    )
+    ingest_forecast(session_factory, FakeProvider([point]), "Oulu")
+
+    hour = client.get("/weather/forecast").json()["hours"][0]
+
+    assert (hour["feels_like_c"], hour["precipitation_type"]) == (-6.55, "snow")
 
 
 def test_other_places_are_not_returned(

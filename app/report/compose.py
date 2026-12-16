@@ -3,6 +3,7 @@
 from datetime import date, datetime, timedelta
 
 from app.travel.advice import Mode
+from app.weather.clothing import DAY_END, DAY_START
 
 # From this hour on the digest looks ahead: tomorrow's prices are out around 14.
 AFTERNOON = 14
@@ -19,6 +20,28 @@ _DEVICES = {
 _ROAD = {"normal": "normaali keli", "caution": "varo liukkautta", "slippery": "liukas keli"}
 _VERDICTS = {"normal": "hyvä keli", "caution": "käy, mutta varo", "slippery": "ei kannata"}
 _CONCERNS = {"slippery": "liukkaus", "cold": "pakkanen", "wind": "tuuli", "rain": "sade"}
+_AMOUNTS = {
+    "rain": "vesisadetta",
+    "sleet": "räntää",
+    "snow": "lumisadetta",
+    "freezing": "jäätävää sadetta",
+    None: "sadetta",
+}
+_FALLING = {"sleet": "räntäsade", "snow": "lumisade", "freezing": "jäätävä sade"}
+_OUTFITS = {
+    "summer": "kevyet kesävaatteet",
+    "light": "pitkähihainen tai ohut takki",
+    "midseason": "välikausitakki",
+    "winter": "talvitakki, pipo ja hanskat",
+    "warm_winter": "paksu talvitakki, kerrasto, pipo, kaulaliina ja hanskat",
+    "arctic": "untuvatakki, kerrasto, paksut lapaset ja kasvot suojaan",
+}
+_EXTRAS = {
+    "windproof": "tuulenpitävä päällimmäinen kerros",
+    "rainwear": "sadevaate",
+    "waterproof_shoes": "vedenpitävät kengät",
+    "grip": "liukuesteet kenkiin",
+}
 _TRIPS = {"morning": "Menomatka", "evening": "Paluumatka"}
 _MODES = {Mode.DRIVING: "Auto", Mode.CYCLING: "Pyörä", Mode.WALKING: "Kävely"}
 
@@ -35,13 +58,14 @@ def compose(
     travel: dict[Mode, dict | None],
     forecast: dict | None,
     news: dict | None = None,
+    clothing: dict | None = None,
 ) -> str:
     """`now` is Oulu's local time. A None source is reported as missing, not left out."""
     sections = [
         _electricity(now, recommendations),
         _road(road),
         _travel(now, travel),
-        _weather(now, forecast),
+        _weather(now, forecast, clothing),
         # News is read in the morning only.
         *([_news(news)] if now.hour < AFTERNOON else []),
         "Hinnat sisältävät arvonlisäveron, mutta eivät siirtomaksua eivätkä marginaalia.\n"
@@ -99,12 +123,13 @@ def _verdict(trip: dict) -> str:
         return "ei ennustetta"
     if trip["level"] == "normal" and not trip["road_known"]:
         return "sää on hyvä, liukkaudesta ei vielä tietoa"
-    concerns = ", ".join(_CONCERNS[r["concern"]] for r in trip["reasons"])
+    words = _CONCERNS | {"rain": _FALLING.get(trip.get("precipitation_type"), "sade")}
+    concerns = ", ".join(words[r["concern"]] for r in trip["reasons"])
     verdict = _VERDICTS[trip["level"]]
     return f"{verdict} ({concerns})" if concerns else verdict
 
 
-def _weather(now: datetime, forecast: dict | None) -> str:
+def _weather(now: datetime, forecast: dict | None, clothing: dict | None) -> str:
     day = now.date() + timedelta(days=1 if now.hour >= AFTERNOON else 0)
     title = "SÄÄ huomenna" if now.hour >= AFTERNOON else "SÄÄ tänään"
     hours = [
@@ -119,8 +144,55 @@ def _weather(now: datetime, forecast: dict | None) -> str:
     wind = [h["wind_speed_ms"] for h in hours if h["wind_speed_ms"] is not None]
     if wind:
         text += f", tuuli enintään {_number(max(wind), 0)} m/s"
-    rain = sum(h["precipitation_mm"] or 0 for h in hours)
-    return f"{title}\n{text}, sadetta {_number(rain, 1)} mm."
+    lines = [title, f"{text}, {_precipitation(hours)}."]
+    lines += _clothing(clothing)
+    lines += _hourly(hours)
+    return "\n".join(lines)
+
+
+def _precipitation(hours: list[dict]) -> str:
+    """The day's amounts by kind, in millimetres of water."""
+    totals: dict[str | None, float] = {}
+    for hour in hours:
+        kind = hour.get("precipitation_type")
+        totals[kind] = totals.get(kind, 0) + (hour["precipitation_mm"] or 0)
+    parts = [
+        f"{word} {_number(totals[kind], 1)} mm"
+        for kind, word in _AMOUNTS.items()
+        if round(totals.get(kind, 0), 1) > 0
+    ]
+    return ", ".join(parts) or "poutaa"
+
+
+def _clothing(clothing: dict | None) -> list[str]:
+    if clothing is None or clothing["outfit"] is None:
+        return ["Pukeutumissuositusta ei saatu."]
+    low = _number(clothing["feels_like_min_c"], 0)
+    high = _number(clothing["feels_like_max_c"], 0)
+    lines = [
+        f"Pukeutuminen klo {DAY_START:%H}–{DAY_END:%H} (tuntuu kuin {low}…{high} °C): "
+        f"{_OUTFITS[clothing['outfit']]}."
+    ]
+    if clothing["extras"]:
+        lines.append(f"Lisäksi: {', '.join(_EXTRAS[e] for e in clothing['extras'])}.")
+    return lines
+
+
+def _hourly(hours: list[dict]) -> list[str]:
+    """The daytime hour by hour: how cold it feels and what falls."""
+    lines = []
+    for hour in hours:
+        at = datetime.fromisoformat(hour["time"])
+        felt = hour.get("feels_like_c")
+        felt = hour["temperature_c"] if felt is None else felt
+        if not DAY_START <= at.time() < DAY_END or felt is None:
+            continue
+        line = f"  klo {at:%H}  {_number(felt, 0)} °C"
+        amount = hour["precipitation_mm"] or 0
+        if round(amount, 1) > 0:
+            line += f"  {_AMOUNTS[hour.get('precipitation_type')]} {_number(amount, 1)} mm"
+        lines.append(line)
+    return ["Tunneittain (tuntuu kuin):", *lines] if lines else []
 
 
 def _news(news: dict | None) -> str:
