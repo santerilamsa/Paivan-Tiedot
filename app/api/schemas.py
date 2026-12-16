@@ -5,10 +5,10 @@ from typing import Annotated
 
 from pydantic import BaseModel, PlainSerializer
 
-from app.cycling.advice import Concern
 from app.prices.levels import PriceLevel
 from app.road.provider import Surface
 from app.road.slipperiness import Level, Reason
+from app.travel.advice import Concern
 
 SLIPPERINESS_NAMES = {Level.NORMAL: "normal", Level.CAUTION: "caution", Level.SLIPPERY: "slippery"}
 # The level as a word on the wire: "normal", "caution" or "slippery".
@@ -145,17 +145,17 @@ class RoadConditionsOut(BaseModel):
     forecast: list[RoadForecastOut]
 
 
-class CyclingReasonOut(BaseModel):
+class TripReasonOut(BaseModel):
     concern: Concern
     level: SlipperinessLevel
 
 
-class CyclingTripOut(BaseModel):
+class TripOut(BaseModel):
     name: str
     at: datetime
     # Null when the weather forecast does not reach the trip.
     level: SlipperinessLevel | None
-    reasons: list[CyclingReasonOut]
+    reasons: list[TripReasonOut]
     # False when neither the road forecast nor the station covers the trip.
     road_known: bool
     temperature_c: Measurement | None = None
@@ -163,8 +163,8 @@ class CyclingTripOut(BaseModel):
     precipitation_mm: Measurement | None = None
 
 
-class CyclingOut(BaseModel):
-    trips: list[CyclingTripOut]
+class TripsOut(BaseModel):
+    trips: list[TripOut]
 
 
 class NewsItemOut(BaseModel):

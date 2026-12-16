@@ -2,22 +2,22 @@ import { useState } from 'react'
 import type {
   Activity,
   Choice,
-  Cycling,
   Recommendation,
   RoadConditions,
+  Trips,
   UpcomingPrices,
   WeatherForecast,
   WeatherHistory,
 } from './api'
 import { recommendationPath } from './api'
 import { deviceLabel } from './activities'
-import { CyclingNow } from './components/CyclingNow'
 import { Header } from './components/Header'
 import { MonthWeather } from './components/MonthWeather'
 import { NowPrice } from './components/NowPrice'
 import { Planner } from './components/Planner'
 import { RoadNow } from './components/RoadNow'
 import { Timeline } from './components/Timeline'
+import { TravelNow } from './components/TravelNow'
 import { formatClock } from './format'
 import { isChoice, isDeadline, isTripTimes } from './settings'
 import { type Deadline, deadlineEnd } from './time'
@@ -39,10 +39,10 @@ export default function App() {
   const [choice, setChoice] = useStored<Choice>('vartti.choice', { kind: 'activity', activity: 'sauna' }, isChoice)
   const [deadline, setDeadline] = useStored<Deadline>('vartti.deadline', 'today', isDeadline)
   const [tripTimes, setTripTimes] = useStored('vartti.trips', { morning: '08:00', evening: '16:00' }, isTripTimes)
-  const cycling = useJson<Cycling>(
-    `/cycling?morning=${tripTimes.morning}&evening=${tripTimes.evening}`,
-    REFRESH_MS,
-  )
+  const trips = `?morning=${tripTimes.morning}&evening=${tripTimes.evening}`
+  const driving = useJson<Trips>(`/driving${trips}`, REFRESH_MS)
+  const cycling = useJson<Trips>(`/cycling${trips}`, REFRESH_MS)
+  const walking = useJson<Trips>(`/walking${trips}`, REFRESH_MS)
   const [startAt, setStartAt] = useState<string>()
   // A picked quarter that has gone by is forgotten rather than sent to be refused.
   const ownStart = startAt && new Date(startAt).getTime() + QUARTER_MS > now.getTime() ? startAt : undefined
@@ -85,10 +85,10 @@ export default function App() {
           />
           <RoadNow conditions={road.data} failed={!!road.error && !road.data} />
         </div>
-        <CyclingNow
+        <TravelNow
           now={now}
-          cycling={cycling.data}
-          failed={!!cycling.error && !cycling.data}
+          travel={{ driving: driving.data, cycling: cycling.data, walking: walking.data }}
+          failed={[driving, cycling, walking].some((mode) => !!mode.error && !mode.data)}
           times={tripTimes}
           onTimes={setTripTimes}
         />

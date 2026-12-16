@@ -171,20 +171,22 @@ export function recommendationPath(choice: Choice, windowEnd?: string, startAt?:
   return `/recommendations/window${query({ duration_minutes: choice.minutes, ...shared })}`
 }
 
-export type CyclingConcern = 'slippery' | 'cold' | 'wind' | 'rain'
+export type TravelMode = 'driving' | 'cycling' | 'walking'
 
-export interface CyclingTrip {
+export type TravelConcern = 'slippery' | 'cold' | 'wind' | 'rain'
+
+export interface Trip {
   name: 'morning' | 'evening'
   at: string
   /** Null when the weather forecast does not reach the trip. */
   level: RoadLevel | null
-  reasons: { concern: CyclingConcern; level: RoadLevel }[]
+  reasons: { concern: TravelConcern; level: RoadLevel }[]
   road_known: boolean
   temperature_c: number | null
   wind_speed_ms: number | null
   precipitation_mm: number | null
 }
 
-export interface Cycling {
-  trips: CyclingTrip[]
+export interface Trips {
+  trips: Trip[]
 }

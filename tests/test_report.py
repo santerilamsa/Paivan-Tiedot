@@ -29,7 +29,7 @@ def test_afternoon_digest_looks_ahead_to_tomorrow() -> None:
 
     text = compose(now, [LAUNDRY], {"level": "caution"}, None, forecast)
 
-    assert subject(now) == "Vartti: iltapäivän kooste to 10.12."
+    assert subject(now) == "Päivän Tiedot: iltapäivän kooste to 10.12."
     assert "Pyykit: huomenna klo 02.00–03.00, noin 0,05 €" in text
     assert "varo liukkautta" in text
     assert "SÄÄ huomenna\nLämpötila −7…−7 °C, tuuli enintään 4 m/s, sadetta 0,3 mm." in text

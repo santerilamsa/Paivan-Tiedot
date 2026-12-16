@@ -1,6 +1,6 @@
 {
-  "name": "Vartti",
-  "short_name": "Vartti",
+  "name": "Päivän Tiedot",
+  "short_name": "Päivän Tiedot",
   "lang": "fi",
   "start_url": "/",
   "display": "standalone",
