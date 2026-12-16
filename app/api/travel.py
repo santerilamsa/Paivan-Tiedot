@@ -90,6 +90,7 @@ def _trip(
         temperature_c=weather.temperature_c,
         wind_speed_ms=weather.wind_speed_ms,
         precipitation_mm=weather.precipitation_mm,
+        precipitation_type=weather.precipitation_type,
     )
 
 

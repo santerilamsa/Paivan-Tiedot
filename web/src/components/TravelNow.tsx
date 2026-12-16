@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import type { RoadLevel, TravelConcern, TravelMode, Trip, Trips } from '../api'
+import type { PrecipitationType, RoadLevel, TravelConcern, TravelMode, Trip, Trips } from '../api'
 import { formatClock, formatTemperature, relativeDay } from '../format'
 
 export interface TripTimes {
@@ -33,11 +33,20 @@ const VERDICT: Record<RoadLevel, string> = {
   slippery: 'Huono',
 }
 
-const CONCERN: Record<TravelConcern, Record<Exclude<RoadLevel, 'normal'>, string>> = {
+type Severity = Exclude<RoadLevel, 'normal'>
+
+const FALLING: Record<PrecipitationType, Record<Severity, string>> = {
+  rain: { caution: 'sataa vähän', slippery: 'sataa runsaasti' },
+  snow: { caution: 'sataa vähän lunta', slippery: 'sataa runsaasti lunta' },
+  sleet: { caution: 'sataa vähän räntää', slippery: 'sataa runsaasti räntää' },
+  freezing: { caution: 'sataa vähän jäätävää vettä', slippery: 'sataa runsaasti jäätävää vettä' },
+}
+
+const CONCERN: Record<TravelConcern, Record<Severity, string>> = {
   slippery: { caution: 'voi olla liukasta', slippery: 'on liukasta' },
   cold: { caution: 'on kylmä', slippery: 'on hyytävän kylmä' },
   wind: { caution: 'tuulee reippaasti', slippery: 'tuulee kovaa' },
-  rain: { caution: 'sataa vähän', slippery: 'sataa runsaasti' },
+  rain: FALLING.rain,
 }
 
 export function TravelNow({ now, travel, failed, times, onTimes }: Props) {
@@ -118,7 +127,8 @@ function Reading({ trip, now }: { trip: Trip; now: Date }) {
 function Verdict({ trip }: { trip: Trip }) {
   if (!trip.level) return <p className="travel-why">Ei vielä ennustetta</p>
 
-  const parts = trip.reasons.flatMap((r) => (r.level === 'normal' ? [] : [CONCERN[r.concern][r.level]]))
+  const words = { ...CONCERN, rain: FALLING[trip.precipitation_type ?? 'rain'] }
+  const parts = trip.reasons.flatMap((r) => (r.level === 'normal' ? [] : [words[r.concern][r.level]]))
   const why = new Intl.ListFormat('fi-FI').format(parts)
 
   return (

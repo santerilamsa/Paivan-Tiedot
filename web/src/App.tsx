@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type {
   Activity,
   Choice,
+  Clothing,
   Recommendation,
   RoadConditions,
   Trips,
@@ -11,6 +12,7 @@ import type {
 } from './api'
 import { recommendationPath } from './api'
 import { deviceLabel } from './activities'
+import { DayClothing } from './components/DayClothing'
 import { Header } from './components/Header'
 import { MonthWeather } from './components/MonthWeather'
 import { NowPrice } from './components/NowPrice'
@@ -31,6 +33,7 @@ export default function App() {
   const now = useNow()
   const prices = useJson<UpcomingPrices>('/prices/upcoming', REFRESH_MS)
   const weather = useJson<WeatherForecast>('/weather/forecast', REFRESH_MS)
+  const clothing = useJson<Clothing>('/weather/clothing', REFRESH_MS)
   const cheapestHour = useJson<Recommendation>('/recommendations/window?duration_minutes=60', REFRESH_MS)
   const history = useJson<WeatherHistory>('/weather/history', REFRESH_MS)
   const road = useJson<RoadConditions>('/road/conditions', 2 * 60_000)
@@ -85,6 +88,12 @@ export default function App() {
           />
           <RoadNow conditions={road.data} failed={!!road.error && !road.data} />
         </div>
+        <DayClothing
+          now={now}
+          clothing={clothing.data}
+          forecast={weather.data?.hours}
+          failed={(!!clothing.error && !clothing.data) || (!!weather.error && !weather.data)}
+        />
         <TravelNow
           now={now}
           travel={{ driving: driving.data, cycling: cycling.data, walking: walking.data }}

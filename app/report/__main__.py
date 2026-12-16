@@ -52,6 +52,7 @@ def main() -> None:
         except Exception:
             log.exception("Fetching the news failed")
     title = subject(now)
+    day = now.date() + timedelta(days=1 if now.hour >= AFTERNOON else 0)
     body = compose(
         now,
         recommendations,
@@ -59,6 +60,7 @@ def main() -> None:
         {mode: get(f"/{mode}") for mode in Mode},
         get("/weather/forecast"),
         news,
+        get("/weather/clothing", day=day.isoformat()),
     )
 
     if mail is None:

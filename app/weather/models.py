@@ -17,6 +17,8 @@ class WeatherForecast(Base):
     temperature_c: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     wind_speed_ms: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     precipitation_mm: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
+    feels_like_c: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    precipitation_type: Mapped[str | None] = mapped_column(String(8))
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

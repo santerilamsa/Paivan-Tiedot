@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.weather.climate import DailyObservation
 from app.weather.models import ClimateNormal, WeatherDaily, WeatherForecast
-from app.weather.provider import ForecastPoint
+from app.weather.provider import ForecastPoint, PrecipitationType
 
 
 def upsert_forecast(session: Session, place: str, points: Sequence[ForecastPoint]) -> int:
@@ -24,6 +24,8 @@ def upsert_forecast(session: Session, place: str, points: Sequence[ForecastPoint
                 "temperature_c": point.temperature_c,
                 "wind_speed_ms": point.wind_speed_ms,
                 "precipitation_mm": point.precipitation_mm,
+                "feels_like_c": point.feels_like_c,
+                "precipitation_type": point.precipitation_type,
             }
             for point in points
         ]
@@ -34,6 +36,8 @@ def upsert_forecast(session: Session, place: str, points: Sequence[ForecastPoint
             "temperature_c": stmt.excluded.temperature_c,
             "wind_speed_ms": stmt.excluded.wind_speed_ms,
             "precipitation_mm": stmt.excluded.precipitation_mm,
+            "feels_like_c": stmt.excluded.feels_like_c,
+            "precipitation_type": stmt.excluded.precipitation_type,
             "fetched_at": func.now(),
         },
     )
@@ -56,6 +60,10 @@ def get_forecast(
             temperature_c=row.temperature_c,
             wind_speed_ms=row.wind_speed_ms,
             precipitation_mm=row.precipitation_mm,
+            feels_like_c=row.feels_like_c,
+            precipitation_type=None
+            if row.precipitation_type is None
+            else PrecipitationType(row.precipitation_type),
         )
         for row in session.scalars(stmt.order_by(WeatherForecast.valid_at))
     ]

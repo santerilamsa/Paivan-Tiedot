@@ -22,6 +22,25 @@ export interface ForecastHour {
   temperature_c: number | null
   wind_speed_ms: number | null
   precipitation_mm: number | null
+  feels_like_c: number | null
+  /** What any precipitation in this hour would be; also set for dry hours. */
+  precipitation_type: PrecipitationType | null
+}
+
+export type PrecipitationType = 'rain' | 'sleet' | 'snow' | 'freezing'
+
+export type Outfit = 'summer' | 'light' | 'midseason' | 'winter' | 'warm_winter' | 'arctic'
+
+export type ClothingExtra = 'windproof' | 'rainwear' | 'waterproof_shoes' | 'grip'
+
+/** What to wear in the daytime of `date` (YYYY-MM-DD). `outfit` and the temperatures are
+ * null when the forecast does not reach the day. */
+export interface Clothing {
+  date: string
+  outfit: Outfit | null
+  extras: ClothingExtra[]
+  feels_like_min_c: number | null
+  feels_like_max_c: number | null
 }
 
 export interface WeatherForecast {
@@ -185,6 +204,7 @@ export interface Trip {
   temperature_c: number | null
   wind_speed_ms: number | null
   precipitation_mm: number | null
+  precipitation_type: PrecipitationType | null
 }
 
 export interface Trips {

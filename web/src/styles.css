@@ -1026,3 +1026,119 @@ main {
     margin-bottom: 0.25rem;
   }
 }
+
+/* What to wear: the answer in words, the day's hours on an additional plate. */
+
+.outfit {
+  font-weight: 900;
+  font-size: clamp(1.625rem, 4vw, 2.25rem);
+  line-height: 1.15;
+  max-width: var(--measure);
+  text-wrap: balance;
+}
+
+.outfit-detail {
+  margin-top: 0.5rem;
+  max-width: var(--measure);
+}
+
+.extras {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  margin-top: 0.75rem;
+}
+
+.extras li {
+  font-weight: 800;
+  background: var(--kilpi);
+  color: var(--asfaltti);
+  border: 2px solid var(--asfaltti);
+  border-radius: 6px;
+  padding: 0.3rem 0.7rem 0.2rem;
+}
+
+.day-hours {
+  list-style: none;
+  padding: 0.6rem 0.75rem;
+  margin-top: 1.25rem;
+  background: var(--kilpi);
+  color: var(--asfaltti);
+  border: 2px solid var(--asfaltti);
+  border-radius: 6px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(2.6rem, 1fr);
+  gap: 0.5rem;
+  overflow-x: auto;
+}
+
+.day-hour {
+  position: relative;
+  display: grid;
+  align-content: end;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.day-hour-time {
+  color: var(--asfaltti-soft);
+}
+
+.day-hour-fall {
+  display: flex;
+  align-items: flex-end;
+  height: 40px;
+  border-bottom: 2px solid var(--asfaltti);
+}
+
+.fall-bar {
+  width: 100%;
+}
+
+.day-hour-temp {
+  font-weight: 800;
+}
+
+/* Each kind has its own pattern, so it does not rest on colour alone. */
+.fall-rain {
+  background: var(--viitta);
+}
+.fall-snow {
+  background: radial-gradient(circle, var(--viitta) 2px, transparent 2.5px) 0 100% / 7px 7px;
+}
+.fall-sleet {
+  background: repeating-linear-gradient(45deg, var(--viitta) 0 3px, transparent 3px 6px);
+}
+.fall-freezing {
+  background: var(--punainen);
+}
+.fall-unknown {
+  background: var(--harmaa);
+}
+
+.swatch.fall-snow,
+.swatch.fall-sleet,
+.swatch.fall-rain,
+.swatch.fall-freezing,
+.swatch.fall-unknown {
+  width: 0.9rem;
+  height: 0.9rem;
+  outline: 1px solid var(--harmaa);
+  background-color: var(--kilpi);
+}
+.swatch.fall-rain {
+  background-color: var(--viitta);
+}
+.swatch.fall-freezing {
+  background-color: var(--punainen);
+}
+.swatch.fall-unknown {
+  background-color: var(--harmaa);
+}
+
+.day-legend {
+  margin-top: 0.5rem;
+}
