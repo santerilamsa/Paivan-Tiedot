@@ -11,6 +11,14 @@ Sama tieto tulee kahdesti päivässä sähköpostiin.
 - **Kuukauden lämpötilat** verrattuna vuosien 1991–2020 normaaliin.
 - **Tekoälyuutiset** aamun sähköpostikoosteessa.
 
+## Sähköpostikooste
+
+![Sähkö, keli ja matkat](docs/email-1.png)
+
+![Tekoälyuutiset](docs/email-2.png)
+
+![Sää ja pukeutuminen](docs/email-3.png)
+
 ## Teknologiat
 
 - **Backend:** Python 3.13, FastAPI, SQLAlchemy, Alembic, PostgreSQL 17, APScheduler
